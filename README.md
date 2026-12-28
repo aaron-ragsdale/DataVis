@@ -49,8 +49,13 @@ Run `node test.mjs` and `node test-app.mjs` for the renderer, statistics and sim
 ### Start with a question
 
 - Results shows summaries and counts. Compare groups by player, team or activity. Progress plots a measurement over time or by session. Location uses positions on a field or court. Consistency shows spread and variation.
-- Choose a sports or movement sample, or import CSV, TSV or flat JSON. For recordings, use a table of extracted measurements. The app suggests charts from the first 500 rows. Review field names, coordinate mappings and units. All charts keeps all 45 views available.
+- Choose a sports or movement sample, or import CSV, TSV or flat JSON. For recordings, use a table of extracted measurements. The app suggests charts from the first 500 rows. Review field names, coordinate mappings and units. All charts keeps all 46 views available.
 - For a recognized result column, the derived Success % field encodes known made/missed, won/lost, hit/miss, success/failure or binary results as 100 or 0. Unknown results are missing and excluded from the mean. Use mean to compare percentages. The source file stays unchanged.
 - Average by X computes a mean per session from visible rows. Numeric keys and ISO dates are sorted. Other session labels follow first appearance. Filter to a player for individual progress.
 - Combine filters with AND. Use two bounds on the same column for an inclusive range. Dates use YYYY-MM-DD. Changing tables resets filters. Changing questions retains manual filters.
 - Edit the title, caption or applicable axis labels. Add to my charts freezes a copy of the current preset, including labels and filter notes. Download individual SVG or PNG images, or a printable HTML report of all collected charts. Reports include file names and SVG tooltips. Export before refreshing.
+
+### ReactionTimeCV
+Open a REACH! rounds JSON export or an event table with target_x, target_y, outcome and reaction_ms. The location view maps target centers onto the 960 × 540 game screen with the origin at top left. Filter by round or session to separate conditions. Uploaded files start with all rows selected.
+
+Median and mean use positive times from hit_green events. Hit rate uses hit_green divided by hit_green plus miss_green. Red events and invalid coordinates are excluded. Hand filters may exclude misses without a recorded hand. Change Map color to compare timing, hit rate, green target counts or misses. Use larger zones for sparse rounds.

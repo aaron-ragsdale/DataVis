@@ -32,8 +32,8 @@ export function suggest(rows,sample=''){
     if(v.filter(x=>Number.isFinite(+x)).length>=v.length*.85)numbers.push(c);
     else labels.push(c);
   }
-  const x=has(/^(x|startx|ballx|landingx|shotx|locx|servex|bouncex|xcoordinate|xcoord|xposition|lon|longitude)$/i,numbers);
-  const y=has(/^(y|starty|bally|landingy|shoty|locy|servey|bouncey|ycoordinate|ycoord|yposition|lat|latitude)$/i,numbers);
+  const x=has(/^(x|targetx|startx|ballx|landingx|shotx|locx|servex|bouncex|xcoordinate|xcoord|xposition|lon|longitude)$/i,numbers);
+  const y=has(/^(y|targety|starty|bally|landingy|shoty|locy|servey|bouncey|ycoordinate|ycoord|yposition|lat|latitude)$/i,numbers);
   const time=has(/^(session|sessionid|date|day|week|round|trial|trialid|attempt|rep|repetition|frame|seconds|timestamp|time|timems|elapsed|minute|sample|index)$/i);
   const group=has(/^(player|playerid|participant|participantid|athlete|athleteid|team|name|category|condition|drill|activity|stroke|playtype|type|label)$/i)||labels.find(c=>c!==time)||time||cols[0];
   const metrics=numbers.filter(c=>![x,y,time,group].includes(c)&&!/^(id|index|playerid|sessionid)$/i.test(c));
@@ -44,11 +44,12 @@ export function suggest(rows,sample=''){
   if(x&&y)Object.assign(mappings,{x,y});
   else if(numbers.length>=2)Object.assign(mappings,{x:numbers[0],y:numbers[1]});
   for(const part of ['start','end'])mappings[part]=has(new RegExp('^'+part+'(date|time)?$','i'));
+  const reach=['target_x','target_y','outcome','reaction_ms'].every(f=>cols.includes(f));
   const lists={
     results:[...(measure?['cards']:[]),'number','profile','bar','donut','pie',...(labels.length?['cloud']:[])],
     compare:['bar','horizontal',...(metrics.length>=2?['groupBar','groupHorizontal','combo']:[]),...(metrics.length>=3?['radar']:[]),...(measure?['box']:[]),'donut','treemap'],
     progress:[...(time&&measure&&time!==measure?['line','area']:[]),...(metrics.length>=2?['multiLine','groupBar','combo']:[]),...(mappings.start&&mappings.end?['gantt']:[]),...(measure?['waterfall']:[])],
-    location:[...map,'heat','scatter',...(metrics.length?['bubble']:[])],
+    location:[...(reach?['reach']:[]),...map,'heat','scatter',...(metrics.length?['bubble']:[])],
     consistency:['box','histogram','cards','number',...(numbers.length>=2?['scatter','trend','correlation']:[])]
   };
   if(!measure)lists.consistency=[];

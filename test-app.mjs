@@ -43,7 +43,7 @@ for(const goal of ['compare','progress','consistency','location','results']){
   clickGoal(goal);
   assert.ok(elem('plot').innerHTML.startsWith('<svg'),goal+' '+elem('plot').innerHTML.slice(0,100));
   elem('all').onclick();
-  assert.equal(elem('library').innerHTML.match(/data-kind=/g).length,45);
+  assert.equal(elem('library').innerHTML.match(/data-kind=/g).length,46);
   elem('auto').onclick();
 }
 elem('keep').onclick();
@@ -71,3 +71,5 @@ assert.deepEqual(avg.data,[{a:1,b:2},{a:2,b:6}]);
 assert.equal(bySession([{a:'2025-06-02',b:1},{a:'2025-06-01',b:0}],'a','b').labels[0],'2025-06-01');
 assert.match(report([{source:'<tag>',svg:'<svg/>'}]),/&lt;tag&gt;/);
 console.log('Goals, multi-filter interaction, saved chart, session averages and imports passed');
+await elem('file').onchange({target:{files:[{name:'game.csv',size:100,text:async()=> 'target_x,target_y,outcome,reaction_ms\n400,250,hit_green,610\n400,250,miss_green,'}]}});
+assert.match(elem('plot').innerHTML,/Overall\s+610 ms/);

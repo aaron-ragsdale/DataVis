@@ -2,7 +2,10 @@ export function parse(raw,name){
   raw=raw.replace(/^\uFEFF/,'');
   let rows;
   if(/\.json$/i.test(name)){
-    const data=JSON.parse(raw);
+    let data=JSON.parse(raw);
+    if(Array.isArray(data?.rounds)&&data.rounds.some(r=>r?.events?.some?.(e=>e&&'target_x' in e&&'reaction_ms' in e))){
+      data=data.rounds.flatMap(r=>Array.isArray(r.events)?r.events.map(e=>({...e,round:r.round,game_mode:e.game_mode??r.mode,aborted:!!r.aborted})):[]);
+    }
     if(!Array.isArray(data)||!data.length||data.some(r=>!r||Array.isArray(r)||typeof r!=='object'||Object.values(r).some(v=>v!==null&&typeof v==='object')))throw Error('Choose a JSON array of flat records.');
     const keys=[...new Set(data.flatMap(Object.keys))];
     if(!keys.length||keys.length>250||keys.some(k=>!k.trim()))throw Error('Use 1–250 named fields.');

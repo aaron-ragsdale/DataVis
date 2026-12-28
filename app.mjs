@@ -1,9 +1,9 @@
-import {metrics,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=4';
-import {sample,parse} from './data.mjs?v=4';
+import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=5';
+import {sample,parse} from './data.mjs?v=5';
 import {setupCode} from './code.mjs';
 const $=id=>document.getElementById(id);
-import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=4';
-import {icon} from './icons.mjs?v=4';
+import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=5';
+import {icon} from './icons.mjs?v=5';
 palettes.Play=['#7751dc','#069fca','#e7517e','#12ad88','#ef981b','#4352ae'];
 const sets=new Map(),names=['Basketball','Tennis','Football','Soccer','Training','Performance','Movement'];
 for(const name of names){
@@ -106,7 +106,18 @@ function settings(){
     field('Show numbers',b);b.onchange=()=>{config.showValues=b.checked;draw()};
   }
   function measure(){select('Measure','agg',['count','sum','mean']);config.reduce=config.agg==='mean'?'mean':'sum';if(config.agg!=='count')select('Value','value')}
-  if(k==='profile'){
+  if(k==='reach'){
+    const mode=field('Map color',document.createElement('select'));
+    for(const [key,name] of Object.entries(reachMeasures))mode.add(new Option(name,key));
+    mode.value=config.reachMetric||'median';
+    mode.onchange=()=>{config.reachMetric=mode.value;draw()};
+    const grid=field('Screen zones',document.createElement('select'));
+    for(const n of [3,4,6])grid.add(new Option(n+' × '+(n===6?4:3),n));
+    grid.value=config.grid||3;grid.onchange=()=>{config.grid=+grid.value;draw()};
+    const note=document.createElement('p');
+    note.textContent='960 × 540 game screen. Times use successful green hits only. Gray cells have no value. A hand filter removes misses without a recorded hand.';
+    host.append(note);
+  }else if(k==='profile'){
     const pages=Math.ceil(cols.length/9);
     if(pages>1){
       const p=field('Columns',document.createElement('select'));
@@ -165,7 +176,7 @@ function settings(){
       const b=document.createElement('button');b.textContent=config.flip?'Y origin ↑ Bottom':'Y origin ↓ Top';
       b.onclick=()=>{config.flip=!config.flip;settings();draw()};host.append(b);
     }
-    if(!k.endsWith('Heat')&&!['heat','zones','area','line'].includes(k))select('Color by','group',cols,'Single color');
+    if(!k.endsWith('Heat')&&!['reach','heat','zones','area','line'].includes(k))select('Color by','group',cols,'Single color');
   }else{
     if(k!=='histogram')select('Category','category');
     if(['bar','donut','treemap'].includes(k))select('Measure','agg',['count','sum','mean']);
@@ -233,6 +244,7 @@ function filterText(){
 }
 function titleFor(c){
   if(c.title?.trim())return c.title.trim();
+  if(c.kind==='reach')return 'REACH! · '+reachMeasures[c.reachMetric||'median'];
   if(c.kind==='bar')return c.agg==='count'?'Attempts by '+c.category:(c.agg==='mean'?'Average ':'Total ')+c.value+' by '+c.category;
   if(['line','area'].includes(c.kind))return (c.average?'Average ':'')+c.y+' by '+c.x;
   if(c.kind==='cards')return c.value+' summary';

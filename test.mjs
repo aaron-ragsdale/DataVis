@@ -11,7 +11,7 @@ assert.throws(()=>parse('a,a\n1,2','duplicate.csv'));
 assert.throws(()=>parse('[{"x":[1]}]','nested.json'));
 assert.equal(infer([{landing_x:.3,landing_y:.7}]).x,'landing_x');
 for(const kind in kinds){
-  const sport=sportOf(kind),r=sample(sport==='Data charts'?'Training':['More charts','Multiple variables','Numbers'].includes(sport)?'Performance':sport);
+  const sport=sportOf(kind),r=kind==='reach'?[{outcome:'hit_green',target_x:100,target_y:200,reaction_ms:650}]:sample(sport==='Data charts'?'Training':['More charts','Multiple variables','Numbers'].includes(sport)?'Performance':sport);
   const svg=renderSVG(r,{kind,start:'start',end:'end',open:'open',close:'close',low:'low',high:'high',target:'target',fields:kind==='venn'?['shot','assist','rebound']:['score','passing','defense']});
   assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
   assert.match(svg,/data-tip/);
@@ -49,3 +49,14 @@ assert.match(renderSVG([{name:'event',start:'2026-01-01',end:'2026-01-02'}],{kin
 console.log('Numeric summaries, aggregation, dates and multi-series checks passed');
 const labeled=make('bar',{xlabel:'Player',ylabel:'Score (pts)',note:'Team <practice>',filterNote:'Player is A & B',showValues:true});
 for(const v of ['Player','Score (pts)','Team &lt;practice&gt;','Player is A &amp; B'])assert(labeled.includes(v));
+import {reachSummary} from './charts.mjs';
+const hit={target_x:960,target_y:540,outcome:'hit_green',reaction_ms:400};
+const events=[hit,{...hit,reaction_ms:800},{...hit,outcome:'miss_green'},{...hit,outcome:'hit_red'},{...hit,target_x:-1}];
+const reach=parse(JSON.stringify({rounds:[{round:1,events}]}),'game.json');
+const zones=reachSummary(reach);
+assert.equal(zones.cells[8].median,600);
+assert.equal(zones.cells[0].median,null);
+assert.equal(zones.all.attempts,3);
+assert.equal(zones.all.misses,1);
+assert.equal(zones.all.rate,200/3);
+assert.equal(reachSummary([{...hit,reaction_ms:''}]).all.median,null);
