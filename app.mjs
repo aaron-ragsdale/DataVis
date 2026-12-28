@@ -1,11 +1,42 @@
-import {numericColumns,metrics,renderSVG,infer,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs';
+import {metrics,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs';
 import {sample,parse} from './data.mjs';
 import {setupCode} from './code.mjs';
 const $=id=>document.getElementById(id);
-const sets=new Map(), defaults={Tennis:'tennisHeat',Basketball:'basketball',Football:'football',Soccer:'soccer',Training:'bar',Performance:'multiLine'};
+import {types,detectFile,suggest,readMedia,words} from './sources.mjs';
+import {fileIcons,icon} from './icons.mjs';
+palettes.Play=['#7751dc','#069fca','#e7517e','#12ad88','#ef981b','#4352ae'];
+const sets=new Map(), defaults={Performance:'multiLine',Tennis:'tennisHeat',Basketball:'basketball',Football:'football',Soccer:'soccer',Training:'bar'};
+const current={table:'Performance',text:'Story',image:'Colors',audio:'Sound',video:'Clip'};
+const sourceType=new Map();
 for(const name of Object.keys(defaults)){
   sets.set(name,sample(name));$('source').add(new Option(name+' · Sample',name));
 }
+const examples={
+  text:words('We play together. We pass the ball. We learn together. Play, pass, move, jump. Play together. We move fast. Pass the ball. Play together.'),
+  image:Array.from({length:200},(_,i)=>({color:['Purple','Pink','Blue','Yellow','Purple','Blue','Blue','Green'][i%8],brightness:Math.round(128+80*Math.sin(i))})),
+  audio:Array.from({length:120},(_,i)=>({seconds:i/20,volume:Math.abs(.53*Math.sin(i/13)+.28*Math.sin(i/4))})),
+  video:Array.from({length:40},(_,i)=>({seconds:i/4,brightness:Math.round(120+65*Math.sin(i/8)+14*Math.sin(i/2)),motion:Math.round(40+32*Math.sin(i/3))}))
+};
+for(const [type,rs] of Object.entries(examples)){
+  const key=current[type];sourceType.set(key,type);sets.set(key,rs);$('source').add(new Option(key+' · Sample',key));
+}
+let activeType='table',plan,showAll=false,busy=false;
+function tiles(){
+  $('tiles').innerHTML=Object.entries(types).map(([id,[title,formats]])=>
+    '<div class="tile '+id+'"><button class="pick" data-type="'+id+'" aria-pressed="'+(activeType===id)+'" title="Show '+title.toLowerCase()+' and matching charts">'+fileIcons[id]+'<span>'+title+'<small>'+formats+'</small></span></button>'+
+    '<button class="plus" data-add="'+id+'" aria-label="Open '+title.toLowerCase()+' file" title="Open '+title.toLowerCase()+' file">+</button></div>').join('');
+}
+function browse(type){
+  if(busy)return;
+  $('file').accept=type?types[type][2]:Object.values(types).map(t=>t[2]).join(',');
+  $('file').click();
+}
+$('upload').onclick=()=>browse();
+$('tiles').onclick=e=>{
+  const b=e.target.closest('button');if(!b||busy)return;
+  if(b.dataset.add)browse(b.dataset.add);
+  if(b.dataset.type){const key=current[b.dataset.type];$('source').value=key;load(key)}
+};
 let rows,filtered,config,filter='',match='',svg='',pinned=false;
 function error(s=''){$('error').hidden=!s;$('error').textContent=s}
 function download(name,blob){
@@ -13,13 +44,13 @@ function download(name,blob){
 }
 function choose(kind){
   if(config.kind==='serve'&&filter==='stroke'&&match==='Serve'){filter=match=''}
-  const nums=numericColumns(rows),cols=Object.keys(rows[0]);
+  const cols=Object.keys(rows[0]);
   const find=(re,alt)=>cols.find(c=>re.test(c))||alt;
   const prior=config.kind;
   config.kind=kind;config.title='';
   if(Object.hasOwn(catalog['Multiple variables'],kind)){
-    if(!Object.hasOwn(catalog['Multiple variables'],prior)||kind==='venn'||prior==='venn'){
-      config.fields=kind==='venn'?cols.filter(c=>rows.slice(0,100).every(r=>/^(0|1|true|false|yes|no)$/i.test(r[c]))).slice(0,3):nums.filter(c=>c!==config.category).slice(0,3);
+    if(!Object.hasOwn(catalog['Multiple variables'],prior)||kind==='venn'||prior==='venn'||(kind==='correlation'&&config.fields.length<2)){
+      config.fields=kind==='venn'?plan.flags.slice(0,3):kind==='correlation'?plan.numbers.slice(0,6):plan.numbers.filter(c=>c!==config.category).slice(0,3);
     }
     config.reduce='mean';
   }
@@ -27,29 +58,34 @@ function choose(kind){
   if(kind==='waterfall')config.value=find(/^(change|delta|gain|yards)$/i,config.value);
   if(kind==='bullet'){config.value=find(/^(actual|score|points)$/i,config.value);config.reduce='mean'}
   if(['horizontal','pictogram','pyramid','pie'].includes(kind))config.agg='count';
-  if(kind==='cloud')config.text=infer(rows).text;
+  if(kind==='cloud')config.text=plan.mappings.text||config.category;
   if(kind==='serve'&&rows.some(r=>r.stroke==='Serve')&&!filter){filter='stroke';match='Serve'}
   library();settings();draw();
 }
 function load(name){
   rows=sets.get(name);filter=match='';
-  const cols=Object.keys(rows[0]),guesses=infer(rows);
-  config={...guesses,palette:'Lagoon',agg:'count',bins:16,flip:false,units:'normalized'};
-  const n=numericColumns(rows);
-  for(const [i,key] of ['start','end','open','close','low','high','target'].entries())config[key]=cols.find(c=>c.toLowerCase()===key)||n[i%n.length];
+  activeType=sourceType.get(name)||'table';current[activeType]=name;showAll=false;
+  plan=suggest(rows,activeType,name.startsWith('local:')?'':name);tiles();
+  const cols=Object.keys(rows[0]),guesses=plan.mappings;
+  config={...guesses,palette:'Play',agg:'count',bins:16,flip:false,units:'normalized'};
+  const n=plan.numbers;
+  for(const [i,key] of ['start','end','open','close','low','high','target'].entries())config[key]??=cols.find(c=>c.toLowerCase()===key)||n[i%n.length];
   if(name.startsWith('local:')&&guesses.x&&guesses.y){
     const max=rows.reduce((m,r)=>Math.max(m,+r[guesses.x]||0,+r[guesses.y]||0),0);
     if(max>1)config.units='percent';
   }
-  const tennis=cols.some(c=>/serve|stroke|rally|tennis/i.test(c));
-  choose(Object.hasOwn(defaults,name)?defaults[name]:tennis&&guesses.x&&guesses.y?'tennisHeat':'bar');
+  choose(defaults[name]||plan.ids[0]);
 }
-const icons=['▥','⌁','◩','⁙','◌','▥','⊡','◉','▦','Aa','▧'];
 function library(){
-  $('library').innerHTML=Object.entries(catalog).map(([sport,types])=>'<details '+(sport===sportOf(config.kind)?'open':'')+'><summary>'+sport+'</summary>'+
-    Object.entries(types).map(([id,label],i)=>'<button data-kind="'+id+'" aria-pressed="'+(config.kind===id)+'"><i>'+(sport==='Data charts'?icons[i]:id.endsWith('Heat')?'▧':'◎')+'</i>'+label+'</button>').join('')+'</details>').join('');
-  $('badge').textContent=sportOf(config.kind)+' / '+kinds[config.kind];
+  const choice=id=>'<button data-kind="'+id+'" aria-pressed="'+(config.kind===id)+'">'+icon(id)+'<span>'+kinds[id]+'</span></button>';
+  $('auto').setAttribute('aria-pressed',String(!showAll));
+  $('all').setAttribute('aria-pressed',String(showAll));
+  $('why').textContent=showAll?'Browse all '+Object.keys(kinds).length+' views.':plan.reason;
+  $('library').innerHTML=showAll?Object.entries(catalog).map(([sport,types])=>'<details '+(sport===sportOf(config.kind)?'open':'')+'><summary>'+sport+'</summary><div class="choices">'+Object.keys(types).map(choice).join('')+'</div></details>').join(''):'<div class="choices">'+plan.ids.map(choice).join('')+'</div>';
+  $('badge').textContent=activeType==='table'?sportOf(config.kind):types[activeType][0];
 }
+$('auto').onclick=()=>{showAll=false;if(!plan.ids.includes(config.kind))choose(plan.ids[0]);else library()};
+$('all').onclick=()=>{showAll=true;library()};
 $('library').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.kind)};
 function settings(){
   const k=config.kind,cols=Object.keys(rows[0]),court=['Tennis','Basketball','Football','Soccer'].includes(sportOf(k))&&k!=='yards';
@@ -133,7 +169,16 @@ function settings(){
     const b=field('Bins across · '+config.bins,document.createElement('input'));b.type='range';b.min=3;b.max=50;b.value=config.bins;
     b.oninput=()=>{config.bins=+b.value;b.parentElement.firstChild.nodeValue='Bins across · '+b.value;draw()};
   }
-  if(!k.endsWith('Heat')&&!['heat','zones','correlation','profile'].includes(k))select('Palette','palette',Object.keys(palettes));
+  if(!k.endsWith('Heat')&&!['heat','zones','correlation','profile'].includes(k)){
+    const swatches=document.createElement('div');swatches.className='swatches';
+    const group=document.createElement('div');group.className='colors';group.append('Colors',swatches);host.append(group);
+    for(const [name,colors] of Object.entries(palettes)){
+      const b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);
+      b.setAttribute('aria-pressed',String(name===config.palette));
+      b.innerHTML=colors.slice(0,4).map(c=>'<i style="background:'+c+'"></i>').join('');
+      b.onclick=()=>{config.palette=name;settings();draw()};swatches.append(b);
+    }
+  }
   const filters=$('filters');filters.replaceChildren();
   const f=field('Column',document.createElement('select'),filters);
   f.add(new Option('All rows',''));cols.forEach(c=>f.add(new Option(c,c)));f.value=filter;
@@ -146,11 +191,11 @@ function settings(){
   }
 }
 $('clear').onclick=()=>{filter=match='';settings();draw()};
-const hint='Hover or focus a mark for details. Click to pin it.';
+const hint='Tap a part of the chart to see its numbers.';
 function draw(){
   error();pinned=false;svg='';$('inspect').textContent=hint;
   filtered=filter&&match!==''?rows.filter(r=>String(r[filter]??'')===match):rows;
-  $('size').textContent=filtered.length+' / '+rows.length+' rows';
+  $('size').textContent=filtered.length.toLocaleString()+' of '+rows.length.toLocaleString()+' rows';
   $('caption').textContent='Data preview · first '+Math.min(filtered.length,25)+' matching rows';
   const cols=Object.keys(rows[0]);
   $('table').innerHTML='<table><thead><tr>'+cols.map(c=>'<th>'+E(c)+'</th>').join('')+'</tr></thead><tbody>'+filtered.slice(0,25).map(r=>'<tr>'+cols.map(c=>'<td>'+E(r[c])+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
@@ -167,12 +212,19 @@ for(const event of ['pointerover','focusin','click'])$('plot').addEventListener(
 $('source').onchange=e=>load(e.target.value);
 $('file').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
+  if(busy)return;
+  busy=true;$('source').disabled=true;$('upload').disabled=true;
   try{
-    if(file.size>10*1024*1024)throw Error('File exceeds 10 MiB.');
-    const data=parse(await file.text(),file.name),id='local:'+file.name;
+    const type=detectFile(file.name);
+    error('Reading '+file.name+'…');
+    if(file.size>25*1024*1024)throw Error('Choose a media file under 25 MiB.');
+    if(['table','text'].includes(type)&&file.size>10*1024*1024)throw Error('File exceeds 10 MiB.');
+    const data=type==='table'?parse(await file.text(),file.name):await readMedia(file,type),id='local:'+file.name;
+    if(!data.length)throw Error('No usable data found.');
+    sourceType.set(id,type);
     if(!sets.has(id))$('source').add(new Option(file.name,id));
     sets.set(id,data);$('source').value=id;load(id);
-  }catch(e){error(e.message)}finally{$('file').value=''}
+  }catch(e){error(e.message)}finally{$('file').value='';busy=false;$('upload').disabled=false;$('source').disabled=false}
 };
 $('svg').onclick=()=>download(config.kind+'.svg',new Blob([svg],{type:'image/svg+xml'}));
 $('png').onclick=async()=>{
@@ -186,4 +238,4 @@ $('png').onclick=async()=>{
   }catch{error('PNG export unavailable. Try SVG.')}finally{URL.revokeObjectURL(url)}
 };
 setupCode(()=>filtered,download,error);
-load('Tennis');
+load('Performance');

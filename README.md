@@ -45,3 +45,19 @@ Select **Performance · Sample** for ten synthetic weeks with scores, targets, i
 - **More charts** includes a pie with optional slice offset, horizontal and diverging bars, scatter with least-squares fit, pictograms, bullet graphs, Gantt charts, waterfall, pyramid and candlesticks. For Gantt use a consistent numeric scale or ISO dates. Candlesticks require low ≤ open and close ≤ high. Waterfall uses changes in source order and totals the displayed rows. Pyramid segment areas represent proportions.
 
 Run `node test.mjs` and `node test-app.mjs` for the renderer, statistics and simulated UI checks.
+
+### Choosing data
+
+Select a data tile to switch to the last dataset of that type, or to its example. Use **Open file** for automatic file detection or the + on a tile for a specific type. The data selector keeps earlier imports available in the same tab.
+
+**For you** suggests up to eight views using the source type, column names and the first 500 rows. A table with landing coordinates and a stroke column suggests tennis maps. Text responses suggest a word cloud, and a numeric time column with measurements suggests a line chart. Check guessed mappings and units before interpreting results. **All charts** always exposes the full library.
+
+| File type | Data available to chart |
+| --- | --- |
+| CSV, TSV, JSON | Original columns |
+| TXT, Markdown | Lowercase words and word lengths |
+| Picture | Color groups and RGB brightness from a thumbnail up to 160 pixels per side |
+| Audio | Root mean square amplitude in up to 400 time windows across channels |
+| Video | Average brightness and mean absolute RGB change between up to 40 sampled frames |
+
+Use short clips in a browser-supported codec. Frame change can reflect lighting or camera movement. The media tools describe signals and do not identify people or actions. Media files up to 25 MiB are decoded locally. The synthetic examples illustrate the chart types without requiring access to a camera or microphone.
