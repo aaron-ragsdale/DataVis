@@ -1,0 +1,30 @@
+import {renderSVG,kinds,sportOf,infer} from './charts.mjs';
+import {sample,parse} from './data.mjs';
+import {frame} from './code.mjs';
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+const rows=parse('x,y,note\r\n1,4,"a,b"\n2,5,"hi ""there"""','a.csv');
+assert.equal(rows[0].note,'a,b');
+assert.equal(rows[1].note,'hi "there"');
+assert.equal(parse('x\ty\n1\t0','a.tsv')[0].y,'0');
+assert.throws(()=>parse('a,a\n1,2','duplicate.csv'));
+assert.throws(()=>parse('[{"x":[1]}]','nested.json'));
+assert.equal(infer([{landing_x:.3,landing_y:.7}]).x,'landing_x');
+for(const kind in kinds){
+  const sport=sportOf(kind),r=sample(sport==='Data charts'?'Training':sport);
+  const svg=renderSVG(r,{kind});
+  assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
+  assert.match(svg,/data-tip/);
+  if(process.argv[2])writeFileSync(process.argv[2]+'/'+kind+'.svg',svg);
+}
+assert.match(renderSVG([{x:0,y:0},{x:1,y:1},{x:'',y:1}],{kind:'heat'}),/1 excluded/);
+assert.match(renderSVG([{x:78,y:36},{x:79,y:12}],{kind:'tennis',units:'native'}),/1 excluded/);
+assert.match(renderSVG([{x:.2,y:.4,result:'made'},{x:.2,y:.4,result:'miss'}],{kind:'zones'}),/50%/);
+assert.match(renderSVG([{x:1,y:1},{x:1,y:1}],{kind:'heat'}),/2 events/);
+assert.match(renderSVG([{n:-12,player:'ABC'}],{kind:'bar',value:'n',agg:'sum'}),/-12/);
+const bad='</script><script>alert(1)</script>';
+assert.ok(!renderSVG([{player:bad}],{title:bad}).includes(bad));
+const html=frame({code:bad,imports:'d3=d3@7.9.0'},[{x:bad}]);
+assert.ok(!html.includes(bad));
+assert.throws(()=>frame({imports:'x=evil.com/foo'},[]));
+console.log(Object.keys(kinds).length+' renderers, parsing, boundaries, escaping and imports passed');

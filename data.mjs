@@ -1,0 +1,48 @@
+export function parse(raw,name){
+  raw=raw.replace(/^\uFEFF/,'');
+  let rows;
+  if(/\.json$/i.test(name)){
+    const data=JSON.parse(raw);
+    if(!Array.isArray(data)||!data.length||data.some(r=>!r||Array.isArray(r)||typeof r!=='object'||Object.values(r).some(v=>v!==null&&typeof v==='object')))throw Error('Choose a JSON array of flat records.');
+    const keys=[...new Set(data.flatMap(Object.keys))];
+    if(!keys.length||keys.length>250||keys.some(k=>!k.trim()))throw Error('Use 1–250 named fields.');
+    rows=data.map(r=>Object.fromEntries(keys.map(k=>[k,Object.hasOwn(r,k)?r[k]:''])));
+  }else{
+    const sep=/\.tsv$/i.test(name)?'\t':',',records=[];
+    let line=[],field='',quoted=false;
+    for(let i=0;i<=raw.length;i++){
+      const c=raw[i]??'\n';
+      if(c==='"'){
+        if(quoted&&raw[i+1]==='"'){field+='"';i++}else quoted=!quoted;
+      }else if(!quoted&&(c===sep||c==='\r'||c==='\n')){
+        line.push(field.trim());field='';
+        if(c!==sep){if(line.some(Boolean))records.push(line);line=[]}
+      }else field+=c;
+    }
+    if(quoted)throw Error('Unclosed CSV quote.');
+    const cols=records.shift();
+    if(!cols?.length||cols.length>250||cols.some(c=>!c)||new Set(cols).size!==cols.length)throw Error('Use 1–250 unique column headers.');
+    rows=records.map((r,i)=>{
+      if(r.length!==cols.length)throw Error('Column count mismatch in record '+(i+1));
+      return Object.fromEntries(cols.map((c,j)=>[c,r[j]]));
+    });
+  }
+  if(!rows.length||rows.length>100000)throw Error('Choose a file with 1–100,000 data rows.');
+  return rows;
+}
+export function sample(name){
+  let seed=847;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const around=(m,d)=>+Math.max(.01,Math.min(.99,m+d*(rand()+rand()+rand()-1.5))).toFixed(3);
+  return Array.from({length:360},(_,i)=>{
+    const team=['North','South'][i%2],player=['Avery','Blair','Casey','Devon','Eli','Finn'][i%6];
+    if(name==='Basketball'){
+      const rim=rand()<.43,angle=(rand()-.5)*2.8;
+      return {player,x:around(rim?.15:.105+.49*Math.cos(angle),.11),y:around(rim?.5:.5+.49*Math.sin(angle),.12),result:rand()<(rim?.67:.38)?'Made':'Miss',points:rim?2:3,team};
+    }
+    if(name==='Football')return {play_type:['Rush','Pass','Screen','Option','Pass'][i%5],x:around(.51,.33),y:around(.5,.45),yards:Math.round(34*rand()-9),team};
+    if(name==='Soccer')return {player,x:around(i%2?.78:.22,.25),y:around(.5,.4),team,action:rand()<.4?'Shot':'Pass'};
+    if(name==='Training')return {player,week:i+1,score:Math.round(60+20*Math.sin(i/18)+rand()*15),team,notes:['steady pace strong finish','quick steps good pace','steady recovery','strong start steady pace'][i%4]};
+    return {stroke:['Serve','Forehand','Backhand','Volley','Serve','Forehand'][i%6],x:around(i%6===0||i%6===4?.68:.84,.155),y:around(rand()<.55?.3:.7,.185),speed:Math.round(70+rand()*115),result:rand()<.68?'Winner':'Returned',player};
+  });
+}

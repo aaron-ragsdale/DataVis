@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#cefa78"/><path d="M8 25V15M17 25V7M26 25V11" stroke="#123932" stroke-width="5"/></svg>DataVis</div><span>OpenSportSense</span><b>Local workspace</b><label class="accent">↑ Import data<input type="file" id="file" accept=".csv,.tsv,.json"></label></header>
+<main>
+<div class="toolbar"><div><small>VISUALIZATION STUDIO</small><h1>Explore your data</h1></div>
+<label>Data source<select id="source"></select></label><span id="size"></span></div>
+<p id="error" role="alert" hidden></p>
+<div class="layout">
+<aside><small>CHART LIBRARY</small><nav id="library"></nav></aside>
+<section class="stage">
+<div class="bar"><span id="badge"></span><div><button id="svg">SVG ↓</button> <button id="png">PNG ↓</button></div></div>
+<div id="plot"></div><div id="inspect" aria-live="polite"></div>
+<details id="custom"><summary>〈/〉 Code workspace</summary>
+<p>Design with JavaScript or Svelte and CSS. Use <code>data</code> for filtered rows and <code>root</code> for the drawing area. Run only code you trust. Library imports contact external CDNs and custom code may share data.</p>
+<div class="row"><label>Starter<select id="starter"><option>JavaScript</option><option>D3</option><option>Observable Plot</option><option>Svelte</option></select></label><button id="reset">Load starter</button></div>
+<label>Code<textarea spellcheck="false" rows="10" id="code"></textarea></label>
+<label>CSS<textarea spellcheck="false" rows="3" id="css">body { font: 15px system-ui; color: #123932; }
+strong { color: #08796b; }</textarea></label>
+<details><summary>Import libraries</summary><p>One per line, e.g. <code>d3=d3@7.9.0</code>. Use a JavaScript variable name and a versioned npm package from esm.sh. Svelte scripts can use the imported modules through <code>libs</code>.</p><textarea rows="2" aria-label="Imports" id="imports"></textarea></details>
+<div class="row"><button class="run" id="run">▶ Run code</button><button id="stop">Stop</button><button id="saveCode">Save code</button><label class="button">Open code<input id="openCode" type="file" accept=".json"></label></div>
+<iframe id="output" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Custom visualization" hidden></iframe>
+</details>
+</section>
+<aside><small>CHART SETTINGS</small><div id="settings"></div>
+<hr><small>FILTER ROWS</small><div id="filters"></div><button id="clear">Reset filter</button></aside></div>
+<details class="data"><summary id="caption">Data preview</summary><div id="table"></div></details>
+<footer>CSV · TSV · JSON &nbsp; / &nbsp; Up to 10 MiB and 100,000 rows. Samples are synthetic. Imported files stay in memory until refresh.</footer>
+</main><script type="module" src="app.mjs"></script></body></html>
