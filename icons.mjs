@@ -5,13 +5,6 @@ const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
 const stroke=(d,c=ink,w=3)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
 const svg=s=>'<svg viewBox="0 0 56 46" aria-hidden="true">'+s+'</svg>';
 const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
-export const fileIcons={
- table:svg(box(5,5,46,37,violet,6)+box(8,15,40,24,'white',3)+stroke('M21 15V39 M35 15V39 M8 27H48','#bcb0fb',2)+dot(13,10,2,'white')+dot(20,10,2,yellow)+box(22,28,12,10,'#ffcf48',0)),
- text:svg(box(3,4,42,31,blue,9)+'<path d="M11 32V42L25 31" fill="'+blue+'"/>'+stroke('M12 14H33M12 21H26','white',3)+dot(42,31,11,'#4265dc')+stroke('M42 26V32M42 36V36.1','white',3)),
- image:svg(box(4,4,48,38,'#14876b',6)+box(7,7,42,32,'#bff2ff',4)+dot(37,15,6,yellow)+'<path d="M7 32L20 17L38 39H10Q7 39 7 36" fill="'+mint+'"/><path d="M23 39L39 23L49 34V36Q49 39 46 39" fill="#14876b"/>'),
- audio:svg(stroke('M8 28V22A20 19 0 0 1 48 22V28','#db7e16',5)+box(3,22,13,19,yellow,6)+box(40,22,13,19,yellow,6)+stroke('M22 26V30M28 20V36M34 24V32',ink,4)),
- video:svg('<path d="M33 20L51 9Q54 8 54 12V35Q54 38 51 37L33 27Z" fill="#b13974"/>'+box(2,6,39,34,pink,8)+'<path d="M17 14L30 23L17 32Z" fill="white"/>')
-};
 export function icon(k){
   const bars=many(4,i=>box(4+i*13,40-[16,29,21,36][i],10,[16,29,21,36][i],colors[i]));
   const graph=stroke('M4 33L17 17L30 24L51 5',violet,4);
@@ -29,7 +22,7 @@ export function icon(k){
     case 'box':case 'candle':s=many(3,i=>stroke('M'+(12+16*i)+' 4v38',ink,2)+box(6+16*i,[12,21,7][i],12,15,colors[i]));break;
     case 'cloud':s='<text x="2" y="33" font-size="33" font-weight="900" fill="'+violet+'">A<tspan fill="'+blue+'">a</tspan></text>';break;
     case 'treemap':case 'cards':s=box(3,4,23,k==='cards'?18:38,violet)+box(28,4,24,18,blue)+box(28,24,24,18,mint)+(k==='cards'?box(3,24,23,18,yellow):'');break;
-    case 'profile':return fileIcons.table;
+    case 'profile':s=box(5,5,46,37,violet,6)+box(8,15,40,24,'white',3)+stroke('M21 15V39 M35 15V39 M8 27H48','#bcb0fb',2)+dot(13,10,2,'white')+dot(20,10,2,yellow);break;
     case 'number':s='<text x="5" y="35" font-size="35" font-weight="900" fill="'+violet+'">42</text>';break;
     case 'pie':case 'donut':s=pie+(k==='donut'?dot(27,23,10,'white'):'');break;
     case 'horizontal':case 'groupHorizontal':case 'gantt':case 'bullet':s=many(4,i=>box(k==='gantt'?3+i*6:4,4+i*10,[24,34,19,30][i],7,colors[i])+(k==='bullet'?stroke('M26 '+(3+i*10)+'v9',ink,2):''));break;

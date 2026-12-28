@@ -1,90 +1,87 @@
-import {metrics,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs';
-import {sample,parse} from './data.mjs';
+import {metrics,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=4';
+import {sample,parse} from './data.mjs?v=4';
 import {setupCode} from './code.mjs';
 const $=id=>document.getElementById(id);
-import {types,detectFile,suggest,readMedia,words} from './sources.mjs';
-import {fileIcons,icon} from './icons.mjs';
+import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=4';
+import {icon} from './icons.mjs?v=4';
 palettes.Play=['#7751dc','#069fca','#e7517e','#12ad88','#ef981b','#4352ae'];
-const sets=new Map(), defaults={Performance:'multiLine',Tennis:'tennisHeat',Basketball:'basketball',Football:'football',Soccer:'soccer',Training:'bar'};
-const current={table:'Performance',text:'Story',image:'Colors',audio:'Sound',video:'Clip'};
-const sourceType=new Map();
-for(const name of Object.keys(defaults)){
-  sets.set(name,sample(name));$('source').add(new Option(name+' · Sample',name));
+const sets=new Map(),names=['Basketball','Tennis','Football','Soccer','Training','Performance','Movement'];
+for(const name of names){
+  const data=name==='Movement'?Array.from({length:96},(_,i)=>({
+    player:['Avery','Blair','Casey'][i%3],session:Math.floor(i/12)+1,rep:Math.floor(i%12/3)+1,
+    jump_height_cm:Math.round(26+3*Math.sin(i)+i%3*4+i*.12),balance_seconds:Math.round(12+i*.1+4*Math.cos(i))
+  })):sample(name);
+  sets.set(name,outcomeTable(data));$('source').add(new Option(name+' · Sample',name));
 }
-const examples={
-  text:words('We play together. We pass the ball. We learn together. Play, pass, move, jump. Play together. We move fast. Pass the ball. Play together.'),
-  image:Array.from({length:200},(_,i)=>({color:['Purple','Pink','Blue','Yellow','Purple','Blue','Blue','Green'][i%8],brightness:Math.round(128+80*Math.sin(i))})),
-  audio:Array.from({length:120},(_,i)=>({seconds:i/20,volume:Math.abs(.53*Math.sin(i/13)+.28*Math.sin(i/4))})),
-  video:Array.from({length:40},(_,i)=>({seconds:i/4,brightness:Math.round(120+65*Math.sin(i/8)+14*Math.sin(i/2)),motion:Math.round(40+32*Math.sin(i/3))}))
-};
-for(const [type,rs] of Object.entries(examples)){
-  const key=current[type];sourceType.set(key,type);sets.set(key,rs);$('source').add(new Option(key+' · Sample',key));
-}
-let activeType='table',plan,showAll=false,busy=false;
+let active='location',plan,showAll=false,busy=false,source='',rules=[],saved=[],rows,filtered,config,svg='',pinned=false;
 function tiles(){
-  $('tiles').innerHTML=Object.entries(types).map(([id,[title,formats]])=>
-    '<div class="tile '+id+'"><button class="pick" data-type="'+id+'" aria-pressed="'+(activeType===id)+'" title="Show '+title.toLowerCase()+' and matching charts">'+fileIcons[id]+'<span>'+title+'<small>'+formats+'</small></span></button>'+
-    '<button class="plus" data-add="'+id+'" aria-label="Open '+title.toLowerCase()+' file" title="Open '+title.toLowerCase()+' file">+</button></div>').join('');
+  $('tiles').innerHTML=Object.entries(goals).map(([id,[title,desc,img]],i)=>{
+    const off=!plan.lists[id].length;
+    return '<div class="tile '+['table','text','image','audio','video'][i]+'"><button class="pick" data-goal="'+id+'" aria-pressed="'+(active===id)+'" '+(off?'disabled':'')+'>'+icon(img)+'<span>'+title+'<small>'+(off?(id==='location'?'Needs two numbers':'Needs measurements'):desc)+'</small></span></button></div>';
+  }).join('');
 }
-function browse(type){
-  if(busy)return;
-  $('file').accept=type?types[type][2]:Object.values(types).map(t=>t[2]).join(',');
-  $('file').click();
-}
-$('upload').onclick=()=>browse();
+$('upload').onclick=()=>{if(!busy)$('file').click()};
 $('tiles').onclick=e=>{
-  const b=e.target.closest('button');if(!b||busy)return;
-  if(b.dataset.add)browse(b.dataset.add);
-  if(b.dataset.type){const key=current[b.dataset.type];$('source').value=key;load(key)}
+  const id=e.target.closest('button')?.dataset.goal;
+  if(id&&plan.lists[id].length){showAll=false;setGoal(id)}
 };
-let rows,filtered,config,filter='',match='',svg='',pinned=false;
+function setGoal(id){
+  active=id;
+  const palette=config?.palette||'Play';
+  config={...plan.mappings,palette,agg:'count',bins:16,flip:false,units:'normalized',title:'',note:'',xlabel:'',ylabel:''};
+  const n=plan.numbers,cols=Object.keys(rows[0]);
+  for(const [i,key] of ['start','end','open','close','low','high','target'].entries())config[key]??=cols.find(c=>c.toLowerCase()===key)||n[i%n.length];
+  if(plan.x&&plan.y&&rows.some(r=>+r[plan.x]>1||+r[plan.y]>1))config.units='percent';
+  if(id==='compare'&&plan.measure)config.agg='mean';
+  if(id==='progress')config.category=plan.time||plan.group;
+  if(id==='consistency'&&plan.group===plan.measure)plan.lists.consistency=['histogram','cards','number','box'];
+  tiles();choose(plan.lists[id][0]);
+}
 function error(s=''){$('error').hidden=!s;$('error').textContent=s}
 function download(name,blob){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 function choose(kind){
-  if(config.kind==='serve'&&filter==='stroke'&&match==='Serve'){filter=match=''}
+  rules=rules.filter(r=>!r.serve);
+  if(kind==='serve'&&rows.some(r=>r.stroke==='Serve')&&!rules.some(r=>r.key==='stroke'))rules.push({key:'stroke',op:'is',value:'Serve',serve:true});
   const cols=Object.keys(rows[0]);
   const find=(re,alt)=>cols.find(c=>re.test(c))||alt;
   const prior=config.kind;
-  config.kind=kind;config.title='';
+  config.kind=kind;
+  if(prior!==kind){config.title='';config.note='';config.xlabel='';config.ylabel=''}
+  if(['line','area'].includes(kind)&&active==='progress'){
+    config.x=plan.time||plan.numbers[0];config.y=plan.measure;config.average=true;
+  }else config.average=false;
+  if(active==='location'&&plan.x&&plan.y){config.x=plan.x;config.y=plan.y}
+  if(kind==='bar')config.agg=active==='compare'&&plan.measure?'mean':'count';
+  if(kind==='horizontal'&&active==='compare'&&plan.measure)config.agg='mean';
   if(Object.hasOwn(catalog['Multiple variables'],kind)){
     if(!Object.hasOwn(catalog['Multiple variables'],prior)||kind==='venn'||prior==='venn'||(kind==='correlation'&&config.fields.length<2)){
-      config.fields=kind==='venn'?plan.flags.slice(0,3):kind==='correlation'?plan.numbers.slice(0,6):plan.numbers.filter(c=>c!==config.category).slice(0,3);
+      config.fields=kind==='venn'?plan.flags.slice(0,3):kind==='correlation'?plan.numbers.slice(0,6):(plan.metrics.length>=2?plan.metrics:plan.numbers).filter(c=>c!==config.category).slice(0,3);
     }
     config.reduce='mean';
   }
   if(kind==='diverging'){config.value=find(/^(change|delta|gain|yards)$/i,config.value);config.agg='sum'}
   if(kind==='waterfall')config.value=find(/^(change|delta|gain|yards)$/i,config.value);
   if(kind==='bullet'){config.value=find(/^(actual|score|points)$/i,config.value);config.reduce='mean'}
-  if(['horizontal','pictogram','pyramid','pie'].includes(kind))config.agg='count';
+  if(['pictogram','pyramid','pie'].includes(kind))config.agg='count';
   if(kind==='cloud')config.text=plan.mappings.text||config.category;
-  if(kind==='serve'&&rows.some(r=>r.stroke==='Serve')&&!filter){filter='stroke';match='Serve'}
   library();settings();draw();
 }
 function load(name){
-  rows=sets.get(name);filter=match='';
-  activeType=sourceType.get(name)||'table';current[activeType]=name;showAll=false;
-  plan=suggest(rows,activeType,name.startsWith('local:')?'':name);tiles();
-  const cols=Object.keys(rows[0]),guesses=plan.mappings;
-  config={...guesses,palette:'Play',agg:'count',bins:16,flip:false,units:'normalized'};
-  const n=plan.numbers;
-  for(const [i,key] of ['start','end','open','close','low','high','target'].entries())config[key]??=cols.find(c=>c.toLowerCase()===key)||n[i%n.length];
-  if(name.startsWith('local:')&&guesses.x&&guesses.y){
-    const max=rows.reduce((m,r)=>Math.max(m,+r[guesses.x]||0,+r[guesses.y]||0),0);
-    if(max>1)config.units='percent';
-  }
-  choose(defaults[name]||plan.ids[0]);
+  rows=sets.get(name);rules=[];showAll=false;source=name;
+  plan=suggest(rows,name.startsWith('local:')?'':name);
+  setGoal(plan.goal);
 }
 function library(){
   const choice=id=>'<button data-kind="'+id+'" aria-pressed="'+(config.kind===id)+'">'+icon(id)+'<span>'+kinds[id]+'</span></button>';
   $('auto').setAttribute('aria-pressed',String(!showAll));
   $('all').setAttribute('aria-pressed',String(showAll));
-  $('why').textContent=showAll?'Browse all '+Object.keys(kinds).length+' views.':plan.reason;
-  $('library').innerHTML=showAll?Object.entries(catalog).map(([sport,types])=>'<details '+(sport===sportOf(config.kind)?'open':'')+'><summary>'+sport+'</summary><div class="choices">'+Object.keys(types).map(choice).join('')+'</div></details>').join(''):'<div class="choices">'+plan.ids.map(choice).join('')+'</div>';
-  $('badge').textContent=activeType==='table'?sportOf(config.kind):types[activeType][0];
+  $('why').textContent=showAll?'Browse all '+Object.keys(kinds).length+' views.':({results:'See totals and averages.',compare:'Choose a group and a measurement.',progress:'Track changes across sessions.',location:'Check the X and Y units.',consistency:'Look at how much values vary.'})[active];
+  $('library').innerHTML=showAll?Object.entries(catalog).map(([sport,types])=>'<details '+(sport===sportOf(config.kind)?'open':'')+'><summary>'+sport+'</summary><div class="choices">'+Object.keys(types).map(choice).join('')+'</div></details>').join(''):'<div class="choices">'+plan.lists[active].map(choice).join('')+'</div>';
+  $('badge').textContent=kinds[config.kind];
 }
-$('auto').onclick=()=>{showAll=false;if(!plan.ids.includes(config.kind))choose(plan.ids[0]);else library()};
+$('auto').onclick=()=>{showAll=false;if(!plan.lists[active].includes(config.kind))choose(plan.lists[active][0]);else library()};
 $('all').onclick=()=>{showAll=true;library()};
 $('library').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.kind)};
 function settings(){
@@ -101,8 +98,13 @@ function settings(){
     el.value=config[key]??'';
     el.onchange=()=>{config[key]=el.value;if(key==='agg')settings();draw()};
   }
-  const title=field('Chart title',document.createElement('input'));
-  title.placeholder=kinds[k];title.value=config.title;title.maxLength=62;title.oninput=()=>{config.title=title.value;draw()};
+  const title=field('Chart title',document.createElement('input'));title.id='chartName';
+  title.placeholder=titleFor(config);title.value=config.title;title.maxLength=62;title.oninput=()=>{config.title=title.value;draw()};
+  caption('note','Caption',88);
+  if(['bar','histogram','yards'].includes(k)){
+    const b=document.createElement('input');b.type='checkbox';b.checked=config.showValues??true;config.showValues=b.checked;
+    field('Show numbers',b);b.onchange=()=>{config.showValues=b.checked;draw()};
+  }
   function measure(){select('Measure','agg',['count','sum','mean']);config.reduce=config.agg==='mean'?'mean':'sum';if(config.agg!=='count')select('Value','value')}
   if(k==='profile'){
     const pages=Math.ceil(cols.length/9);
@@ -149,6 +151,10 @@ function settings(){
 
   else if(spatial(k)||['line','area'].includes(k)){
     select('Horizontal · X','x');select('Vertical · Y','y');
+    if(['line','area'].includes(k)){
+      const b=document.createElement('input');b.type='checkbox';b.checked=config.average;
+      field('Average by X',b);b.onchange=()=>{config.average=b.checked;draw()};
+    }
     if(k==='bubble')select('Bubble size','value');
     if(k==='zones')select('Shot result','made');
     if(court){
@@ -179,29 +185,82 @@ function settings(){
       b.onclick=()=>{config.palette=name;settings();draw()};swatches.append(b);
     }
   }
-  const filters=$('filters');filters.replaceChildren();
-  const f=field('Column',document.createElement('select'),filters);
-  f.add(new Option('All rows',''));cols.forEach(c=>f.add(new Option(c,c)));f.value=filter;
-  f.onchange=()=>{filter=f.value;match='';settings();draw()};
-  if(filter){
-    const v=field('Exact value',document.createElement('input'),filters),list=document.createElement('datalist');
-    list.id='choices';v.setAttribute('list',list.id);v.value=match;
-    for(const item of [...new Set(rows.map(r=>String(r[filter]??'')))].slice(0,500))list.append(new Option(item,item));
-    filters.append(list);v.oninput=()=>{match=v.value;draw()};
+  function caption(key,name,max){
+    const el=field(name,document.createElement('input'));
+    el.value=config[key]||'';el.maxLength=max;el.oninput=()=>{config[key]=el.value;draw()};
   }
+  if(['line','area','scatter','trend','heat','bubble','bar','histogram','box','multiLine','groupBar','stackBar','combo','stackArea','stream','diverging','waterfall'].includes(k)){
+    caption('xlabel','X label',36);caption('ylabel','Y label',36);
+  }
+  filtersUI();
 }
-$('clear').onclick=()=>{filter=match='';settings();draw()};
+const ops={is:'is',not:'is not',contains:'contains',min:'at least',max:'at most',blank:'is blank'};
+function filtersUI(){
+  const wrap=$('filters'),cols=Object.keys(rows[0]);
+  wrap.replaceChildren();
+  rules.forEach((r,i)=>{
+    const row=document.createElement('div');row.className='rule';
+    const add=(tag,name)=>{const el=document.createElement(tag);el.setAttribute('aria-label',name+' '+(i+1));row.append(el);return el};
+    const field=add('select','Filter column');
+    cols.forEach(c=>field.add(new Option(c,c)));field.value=r.key;
+    field.onchange=()=>{r.serve=false;r.key=field.value;r.value='';filtersUI();draw()};
+    const op=add('select','Condition');
+    for(const [key,label] of Object.entries(ops))op.add(new Option(label,key));
+    op.value=r.op;op.onchange=()=>{r.serve=false;r.op=op.value;r.value='';filtersUI();draw()};
+    if(r.op!=='blank'){
+      const vals=[...new Set(rows.map(x=>String(x[r.key]??'').trim()).filter(Boolean))];
+      const menu=['is','not'].includes(r.op)&&vals.length<=150;
+      const v=add(menu?'select':'input','Filter value');
+      if(menu){v.add(new Option('Choose value',''));for(const a of vals)v.add(new Option(a,a))}
+      else{
+        v.placeholder='Enter value';const list=add('datalist','Values');list.id='vals'+i;v.setAttribute('list',list.id);
+        vals.slice(0,250).forEach(a=>list.append(new Option(a,a)));
+      }
+      v.value=r.value;v.oninput=()=>{r.serve=false;r.value=v.value;draw()};v.onchange=v.oninput;
+    }
+    const remove=add('button','Remove filter');remove.textContent='×';remove.onclick=()=>{rules.splice(i,1);filtersUI();draw()};
+    wrap.append(row);
+  });
+  $('clear').hidden=!rules.length;
+}
+$('addFilter').onclick=()=>{
+  const cols=Object.keys(rows[0]),key=[plan.group,plan.time,config.made,...cols].find(c=>c&&!rules.some(r=>r.key===c))||cols[0];
+  rules.push({key,op:'is',value:''});filtersUI();
+};
+$('clear').onclick=()=>{rules=[];filtersUI();draw()};
+function filterText(){
+  return rules.filter(r=>r.value.trim()||r.op==='blank').map(r=>r.key+' '+ops[r.op]+' '+r.value).join(' · ');
+}
+function titleFor(c){
+  if(c.title?.trim())return c.title.trim();
+  if(c.kind==='bar')return c.agg==='count'?'Attempts by '+c.category:(c.agg==='mean'?'Average ':'Total ')+c.value+' by '+c.category;
+  if(['line','area'].includes(c.kind))return (c.average?'Average ':'')+c.y+' by '+c.x;
+  if(c.kind==='cards')return c.value+' summary';
+  if(c.kind==='number')return ['columns','rows'].includes(c.metric)?metrics[c.metric]:(metrics[c.metric]||'Mean')+' · '+c.value;
+  if(c.kind==='box')return c.value+' by '+c.category;
+  return kinds[c.kind];
+}
+function renderView(){
+  const c={...config,title:titleFor(config),filterNote:filterText()};
+  let data=filtered;
+  if(c.average&&['line','area'].includes(c.kind)){
+    if(c.x===c.y)throw Error('Choose different time and measurement columns.');
+    const agg=bySession(filtered,c.x,c.y);data=agg.data;c.tickLabels=agg.labels;c.originalCount=filtered.length;
+  }
+  return renderSVG(data,c);
+}
 const hint='Tap a part of the chart to see its numbers.';
 function draw(){
+  if($('chartName'))$('chartName').placeholder=titleFor(config);
   error();pinned=false;svg='';$('inspect').textContent=hint;
-  filtered=filter&&match!==''?rows.filter(r=>String(r[filter]??'')===match):rows;
+  filtered=rules.length?rows.filter(r=>matches(r,rules)):rows;
   $('size').textContent=filtered.length.toLocaleString()+' of '+rows.length.toLocaleString()+' rows';
   $('caption').textContent='Data preview · first '+Math.min(filtered.length,25)+' matching rows';
   const cols=Object.keys(rows[0]);
   $('table').innerHTML='<table><thead><tr>'+cols.map(c=>'<th>'+E(c)+'</th>').join('')+'</tr></thead><tbody>'+filtered.slice(0,25).map(r=>'<tr>'+cols.map(c=>'<td>'+E(r[c])+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
-  try{svg=renderSVG(filtered,config);$('plot').innerHTML=svg}
+  try{svg=renderView();$('plot').innerHTML=svg}
   catch(e){$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
-  $('svg').disabled=$('png').disabled=!svg;
+  $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
   $('output').hidden=true;$('output').removeAttribute('srcdoc');
 }
 for(const event of ['pointerover','focusin','click'])$('plot').addEventListener(event,e=>{
@@ -215,27 +274,47 @@ $('file').onchange=async e=>{
   if(busy)return;
   busy=true;$('source').disabled=true;$('upload').disabled=true;
   try{
-    const type=detectFile(file.name);
-    error('Reading '+file.name+'…');
-    if(file.size>25*1024*1024)throw Error('Choose a media file under 25 MiB.');
-    if(['table','text'].includes(type)&&file.size>10*1024*1024)throw Error('File exceeds 10 MiB.');
-    const data=type==='table'?parse(await file.text(),file.name):await readMedia(file,type),id='local:'+file.name;
-    if(!data.length)throw Error('No usable data found.');
-    sourceType.set(id,type);
+    tableOnly(file.name);
+    if(file.size>10*1024*1024)throw Error('File exceeds 10 MiB.');
+    const data=outcomeTable(parse(await file.text(),file.name)),id='local:'+file.name;
     if(!sets.has(id))$('source').add(new Option(file.name,id));
     sets.set(id,data);$('source').value=id;load(id);
   }catch(e){error(e.message)}finally{$('file').value='';busy=false;$('upload').disabled=false;$('source').disabled=false}
 };
-$('svg').onclick=()=>download(config.kind+'.svg',new Blob([svg],{type:'image/svg+xml'}));
-$('png').onclick=async()=>{
-  const img=new Image(),url=URL.createObjectURL(new Blob([svg.replace('<svg ','<svg width="1680" height="1104" ')],{type:'image/svg+xml'}));
-  const kind=config.kind;
-  try{
-    img.src=url;await img.decode();
-    const canvas=document.createElement('canvas');canvas.width=1680;canvas.height=1104;
-    canvas.getContext('2d').drawImage(img,0,0);
-    canvas.toBlob(blob=>blob?download(kind+'.png',blob):error('PNG unavailable'));
-  }catch{error('PNG export unavailable. Try SVG.')}finally{URL.revokeObjectURL(url)}
+function snapshot(){
+  return {svg,title:titleFor(config),source:(source.startsWith('local:')?source.slice(6):source+' sample')+(filterText()?' · '+filterText():'')};
+}
+function exportChart(item,format){
+  const name=item.title.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,70)||'chart';
+  const height=item.svg.includes('viewBox="0 0 840 600"')?1200:1104;
+  const blob=new Blob([item.svg.replace('<svg ','<svg width="1680" height="'+height+'" ')],{type:'image/svg+xml'});
+  if(format==='svg')return download(name+'.svg',blob);
+  const img=new Image(),url=URL.createObjectURL(blob);
+  img.onload=()=>{
+    try{
+      const canvas=document.createElement('canvas');canvas.width=1680;canvas.height=height;
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+      canvas.toBlob(b=>b?download(name+'.png',b):error('Try SVG instead.'));
+    }finally{URL.revokeObjectURL(url)}
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);error('Try SVG instead.')};
+  img.src=url;
+}
+for(const fmt of ['png','svg'])$(fmt).onclick=()=>exportChart(snapshot(),fmt);
+function shelf(){
+  $('saved').hidden=!saved.length;
+  $('savedCount').textContent='My charts ('+saved.length+')';
+  $('shots').innerHTML=saved.map((item,i)=>'<article><div class="mini" inert>'+item.svg+'</div><strong>'+E(item.title)+'</strong><small>'+E(item.source)+'</small><div>'+['PNG','SVG','Remove'].map(action=>'<button data-action="'+action+'" data-index="'+i+'">'+action+'</button>').join(' ')+'</div></article>').join('');
+}
+$('keep').onclick=()=>{
+  saved.push(snapshot());shelf();$('inspect').textContent='Added to My charts below. Change a filter or chart and add another.';
 };
+$('shots').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const {action,index}=b.dataset;
+  if(action==='Remove'){saved.splice(+index,1);shelf()}
+  else exportChart(saved[index],action.toLowerCase());
+};
+$('report').onclick=()=>download('My-charts.html',new Blob([report(saved)],{type:'text/html'}));
 setupCode(()=>filtered,download,error);
-load('Performance');
+load('Basketball');

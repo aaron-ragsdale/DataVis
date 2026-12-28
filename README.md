@@ -1,9 +1,9 @@
 # DataVis
-Data visualization for heterogenous data sets
+Explore movement and sports measurements.
 
 [Open the studio](https://aaron-ragsdale.github.io/DataVis/)
 
-Pick a synthetic example or import a local CSV, TSV or flat JSON array. The studio keeps the current data in memory. The built-in visualizations use native SVG, with no build step or remote chart dependencies. Select a chart in the library, assign columns, filter by an exact value and click a mark to pin its details. Export the built-in chart to SVG or PNG. Exports include visible data and SVG tooltips.
+Pick a synthetic example or import a local CSV, TSV or flat JSON array. The studio keeps the current data in memory. The built-in visualizations use native SVG, with no build step or remote chart dependencies. Select a chart in the library, assign columns, combine filters and click a mark to pin its details. Export the built-in chart to SVG or PNG. Exports include visible data and SVG tooltips.
 
 ### Gallery
 
@@ -46,18 +46,11 @@ Select **Performance · Sample** for ten synthetic weeks with scores, targets, i
 
 Run `node test.mjs` and `node test-app.mjs` for the renderer, statistics and simulated UI checks.
 
-### Choosing data
+### Start with a question
 
-Select a data tile to switch to the last dataset of that type, or to its example. Use **Open file** for automatic file detection or the + on a tile for a specific type. The data selector keeps earlier imports available in the same tab.
-
-**For you** suggests up to eight views using the source type, column names and the first 500 rows. A table with landing coordinates and a stroke column suggests tennis maps. Text responses suggest a word cloud, and a numeric time column with measurements suggests a line chart. Check guessed mappings and units before interpreting results. **All charts** always exposes the full library.
-
-| File type | Data available to chart |
-| --- | --- |
-| CSV, TSV, JSON | Original columns |
-| TXT, Markdown | Lowercase words and word lengths |
-| Picture | Color groups and RGB brightness from a thumbnail up to 160 pixels per side |
-| Audio | Root mean square amplitude in up to 400 time windows across channels |
-| Video | Average brightness and mean absolute RGB change between up to 40 sampled frames |
-
-Use short clips in a browser-supported codec. Frame change can reflect lighting or camera movement. The media tools describe signals and do not identify people or actions. Media files up to 25 MiB are decoded locally. The synthetic examples illustrate the chart types without requiring access to a camera or microphone.
+- Results shows summaries and counts. Compare groups by player, team or activity. Progress plots a measurement over time or by session. Location uses positions on a field or court. Consistency shows spread and variation.
+- Choose a sports or movement sample, or import CSV, TSV or flat JSON. For recordings, use a table of extracted measurements. The app suggests charts from the first 500 rows. Review field names, coordinate mappings and units. All charts keeps all 45 views available.
+- For a recognized result column, the derived Success % field encodes known made/missed, won/lost, hit/miss, success/failure or binary results as 100 or 0. Unknown results are missing and excluded from the mean. Use mean to compare percentages. The source file stays unchanged.
+- Average by X computes a mean per session from visible rows. Numeric keys and ISO dates are sorted. Other session labels follow first appearance. Filter to a player for individual progress.
+- Combine filters with AND. Use two bounds on the same column for an inclusive range. Dates use YYYY-MM-DD. Changing tables resets filters. Changing questions retains manual filters.
+- Edit the title, caption or applicable axis labels. Add to my charts freezes a copy of the current preset, including labels and filter notes. Download individual SVG or PNG images, or a printable HTML report of all collected charts. Reports include file names and SVG tooltips. Export before refreshing.

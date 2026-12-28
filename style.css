@@ -103,3 +103,16 @@ footer{padding:16px 0 28px;font-size:12px}
 }
 .colors{font-size:13px;font-weight:670;color:#494467;margin-top:12px;min-width:160px}
 @media(max-width:730px){.colors{margin:6px 0}}
+.pick{padding-right:7px;gap:9px}.pick small{line-height:1.2}.pick:disabled{cursor:default}.tiles .pick:disabled:hover{border-color:transparent}
+.bar>div{flex-wrap:wrap}.bar #keep{background:#eee8ff;color:#5630b3;border-color:#d2bfff}
+.filters{background:#f7f6fc;border-radius:12px;padding:8px 10px;margin:12px 0}
+.filters .bar{justify-content:start;gap:10px}
+#size{margin:0}#clear{margin-left:auto}
+#filters{display:block}.rule{display:flex;align-items:center;gap:5px;margin-top:6px}
+.rule select,.rule input{margin:0;flex:1 1 0;padding:8px 4px;font-size:13px}.rule button{padding:6px 10px;font-size:18px}
+#saved{padding:18px;margin:15px 0;background:white;border:1px solid var(--line);border-radius:18px}
+#saved p{margin:10px 0}#shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:13px}
+#shots article{border:1px solid var(--line);border-radius:13px;padding:12px;overflow-wrap:anywhere}
+#shots small{display:block;margin-bottom:8px;color:var(--sub)}#shots button{font-size:12px;padding:7px}
+.mini svg{width:100%;height:auto}.data{margin-top:15px}
+@media(max-width:730px){.pick{padding:4px 0;font-size:clamp(9px,2.3vw,13px)}.tiles{gap:3px}.rule{flex-wrap:wrap}.rule select,.rule input{min-width:75px}.bar button{font-size:12px}}

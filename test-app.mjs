@@ -14,7 +14,7 @@ globalThis.Option=Element;
 document.getElementById('starter').value='JavaScript';
 await import('./app.mjs');
 const elem=id=>document.getElementById(id);
-assert.ok(elem('plot').innerHTML.includes('Multi-line'));
+assert.ok(elem('plot').innerHTML.includes('Shot chart'));
 elem('source').onchange({target:{value:'Basketball'}});
 assert.ok(elem('plot').innerHTML.includes('Shot chart'));
 const csv='stroke,x,y\nServe,.4,.5\nBackhand,.6,.8';
@@ -36,26 +36,38 @@ for(const category of ['Multiple variables','Numbers','More charts']){
   }
 }
 console.log('Performance preset and control switching passed');
-import {suggest,volume,picture,words,detectFile} from './sources.mjs';
-for(const [type,preset] of Object.entries({text:'cloud',audio:'line',image:'bar',video:'line',table:'multiLine'})){
-  elem('tiles').onclick({target:{closest:()=>({dataset:{type}})}});
-  assert.ok(elem('library').innerHTML.includes('data-kind="'+preset+'" aria-pressed="true"'),type);
-  assert.ok(elem('plot').innerHTML.startsWith('<svg'),type);
+import {suggest,outcomeTable,tableOnly,matches,bySession,report} from './sources.mjs';
+const clickGoal=goal=>elem('tiles').onclick({target:{closest:()=>({dataset:{goal}})}});
+elem('source').onchange({target:{value:'Basketball'}});
+for(const goal of ['compare','progress','consistency','location','results']){
+  clickGoal(goal);
+  assert.ok(elem('plot').innerHTML.startsWith('<svg'),goal+' '+elem('plot').innerHTML.slice(0,100));
   elem('all').onclick();
   assert.equal(elem('library').innerHTML.match(/data-kind=/g).length,45);
   elem('auto').onclick();
-  assert.ok(elem('library').innerHTML.match(/data-kind=/g).length<=8);
 }
-assert.equal(suggest([{comments:'I like playing a lot'}]).ids[0],'cloud');
-assert.equal(suggest([{made:'Made',x:0.21,y:0.2}]).ids[0],'basketball');
-assert.equal(suggest([{x:0.21,y:0.2,stroke:'Serve'}]).ids[0],'tennisHeat');
-assert.equal(suggest([{start:'2026-01-01',end:'2026-02-01'}]).ids[0],'gantt');
-assert.equal(suggest([{temperature:0}]).ids[0],'histogram');
-assert.equal(suggest([{seconds:0,value:4}]).ids[0],'line');
-assert.equal(suggest([{country:'Cameroon'}]).ids[0],'bar');
-assert.equal(suggest([{country:'Cameroon'}]).mappings.metric,'count');
-assert.deepEqual(words('Play, play!').map(r=>r.word),['play','play']);
-assert.equal(detectFile('Photo.JPG'),'image');
-assert.equal(picture(new Uint8ClampedArray([255,0,0,255,0,0,0,0]))[0].color,'Red');
-assert.equal(volume({length:2,numberOfChannels:1,sampleRate:5,getChannelData:()=>[-.4,.5]})[0].volume,.4);
-console.log('Tile navigation, chart matching and media feature tests passed');
+elem('keep').onclick();
+assert.ok(elem('shots').innerHTML.includes('Success %'));
+elem('addFilter').onclick();
+const rule=elem('filters').children.at(-1);
+rule.children[2].value='Avery';rule.children[2].oninput();
+assert.match(elem('size').textContent,/60 of 360/);
+clickGoal('compare');
+assert.match(elem('plot').innerHTML,/player is Avery/);
+elem('addFilter').onclick();
+const second=elem('filters').children.at(-1);
+second.children[2].value='1';second.children[2].oninput();
+assert.match(elem('size').textContent,/10 of 360/);
+elem('clear').onclick();
+assert.match(elem('size').textContent,/360 of 360/);
+assert.equal(suggest([{x:0.21,y:0.2,stroke:'Serve'}]).lists.location[0],'tennisHeat');
+assert.throws(()=>tableOnly('photo.jpg'));
+assert.throws(()=>tableOnly('sound.wav'));
+assert.throws(()=>tableOnly('clip.mp4'));
+assert.deepEqual(outcomeTable([{result:'Miss'},{result:'Made'},{result:'unknown'}]).map(r=>r['Success %']),[0,100,null]);
+assert.ok(matches({points:3,name:'Team A'},[{key:'points',value:'2',op:'min'},{key:'name',value:'eam',op:'contains'}]));
+const avg=bySession([{a:2,b:4},{a:1,b:2},{a:2,b:8}],'a','b');
+assert.deepEqual(avg.data,[{a:1,b:2},{a:2,b:6}]);
+assert.equal(bySession([{a:'2025-06-02',b:1},{a:'2025-06-01',b:0}],'a','b').labels[0],'2025-06-01');
+assert.match(report([{source:'<tag>',svg:'<svg/>'}]),/&lt;tag&gt;/);
+console.log('Goals, multi-filter interaction, saved chart, session averages and imports passed');

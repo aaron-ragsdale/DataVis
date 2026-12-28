@@ -47,3 +47,5 @@ assert.throws(()=>make('radar'),/three/);
 assert.match(renderSVG([{a:1,b:1},{a:0,b:1}],{kind:'venn',fields:['a','b']}),/a ∩ b only · 1/);
 assert.match(renderSVG([{name:'event',start:'2026-01-01',end:'2026-01-02'}],{kind:'gantt',start:'start',end:'end'}),/2026-01-01 → 2026-01-02/);
 console.log('Numeric summaries, aggregation, dates and multi-series checks passed');
+const labeled=make('bar',{xlabel:'Player',ylabel:'Score (pts)',note:'Team <practice>',filterNote:'Player is A & B',showValues:true});
+for(const v of ['Player','Score (pts)','Team &lt;practice&gt;','Player is A &amp; B'])assert(labeled.includes(v));
