@@ -34,3 +34,14 @@ The preview uses a sandboxed iframe without same-origin access. It is for truste
 ### Integration and tests
 
 Import renderSVG from charts.mjs or enable the optional [OpenSportSense SDK module](https://github.com/aaron-ragsdale/OpenSportSense-SDK/blob/main/src/datavis.mjs). Keep SDK src/datavis-renderer.mjs identical to charts.mjs when updating the renderer. Run `node test.mjs` to check the renderer and data parser.
+
+### Numbers and multiple variables
+
+Select **Performance · Sample** for ten synthetic weeks with scores, targets, intervals and membership flags. All views recalculate from filtered rows. Export the chart, number or current profile page using SVG or PNG.
+
+- **Numbers** offers a single statistic, nine metric cards and a paginated Data profile. Mean, median, sum, sample SD, min and max use finite numeric observations. Counts and unique values exclude empty cells. SD requires two observations. Data profile only summarizes columns where all nonempty values are numeric. A dash indicates an unavailable statistic.
+- **Multiple variables** supports multi-line, vertical and horizontal grouped bars, stacked bars and areas, a centered streamgraph, bar plus line, radar, Venn and Pearson correlation. Choose two to six columns in file order. Each category gets a mean or sum of each measure. Use comparable units on shared axes. Numerical categories are ordered by value and other categories by first appearance, with equal spacing. Stacking and radar need nonnegative inputs. Radar uses three to six axes. The combo chart uses the first selected column for bars. Correlations use paired observations and omit constant pairs.
+- **Venn** accepts two or three 0/1, yes/no or true/false fields. Blank means absent. Counts are exclusive to each region. The circles are illustrative.
+- **More charts** includes a pie with optional slice offset, horizontal and diverging bars, scatter with least-squares fit, pictograms, bullet graphs, Gantt charts, waterfall, pyramid and candlesticks. For Gantt use a consistent numeric scale or ISO dates. Candlesticks require low ≤ open and close ≤ high. Waterfall uses changes in source order and totals the displayed rows. Pyramid segment areas represent proportions.
+
+Run `node test.mjs` and `node test-app.mjs` for the renderer, statistics and simulated UI checks.

@@ -1,8 +1,8 @@
-import {renderSVG,infer,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs';
+import {numericColumns,metrics,renderSVG,infer,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs';
 import {sample,parse} from './data.mjs';
 import {setupCode} from './code.mjs';
 const $=id=>document.getElementById(id);
-const sets=new Map(), defaults={Tennis:'tennisHeat',Basketball:'basketball',Football:'football',Soccer:'soccer',Training:'bar'};
+const sets=new Map(), defaults={Tennis:'tennisHeat',Basketball:'basketball',Football:'football',Soccer:'soccer',Training:'bar',Performance:'multiLine'};
 for(const name of Object.keys(defaults)){
   sets.set(name,sample(name));$('source').add(new Option(name+' · Sample',name));
 }
@@ -13,7 +13,20 @@ function download(name,blob){
 }
 function choose(kind){
   if(config.kind==='serve'&&filter==='stroke'&&match==='Serve'){filter=match=''}
+  const nums=numericColumns(rows),cols=Object.keys(rows[0]);
+  const find=(re,alt)=>cols.find(c=>re.test(c))||alt;
+  const prior=config.kind;
   config.kind=kind;config.title='';
+  if(Object.hasOwn(catalog['Multiple variables'],kind)){
+    if(!Object.hasOwn(catalog['Multiple variables'],prior)||kind==='venn'||prior==='venn'){
+      config.fields=kind==='venn'?cols.filter(c=>rows.slice(0,100).every(r=>/^(0|1|true|false|yes|no)$/i.test(r[c]))).slice(0,3):nums.filter(c=>c!==config.category).slice(0,3);
+    }
+    config.reduce='mean';
+  }
+  if(kind==='diverging'){config.value=find(/^(change|delta|gain|yards)$/i,config.value);config.agg='sum'}
+  if(kind==='waterfall')config.value=find(/^(change|delta|gain|yards)$/i,config.value);
+  if(kind==='bullet'){config.value=find(/^(actual|score|points)$/i,config.value);config.reduce='mean'}
+  if(['horizontal','pictogram','pyramid','pie'].includes(kind))config.agg='count';
   if(kind==='cloud')config.text=infer(rows).text;
   if(kind==='serve'&&rows.some(r=>r.stroke==='Serve')&&!filter){filter='stroke';match='Serve'}
   library();settings();draw();
@@ -22,6 +35,8 @@ function load(name){
   rows=sets.get(name);filter=match='';
   const cols=Object.keys(rows[0]),guesses=infer(rows);
   config={...guesses,palette:'Lagoon',agg:'count',bins:16,flip:false,units:'normalized'};
+  const n=numericColumns(rows);
+  for(const [i,key] of ['start','end','open','close','low','high','target'].entries())config[key]=cols.find(c=>c.toLowerCase()===key)||n[i%n.length];
   if(name.startsWith('local:')&&guesses.x&&guesses.y){
     const max=rows.reduce((m,r)=>Math.max(m,+r[guesses.x]||0,+r[guesses.y]||0),0);
     if(max>1)config.units='percent';
@@ -37,7 +52,7 @@ function library(){
 }
 $('library').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.kind)};
 function settings(){
-  const k=config.kind,cols=Object.keys(rows[0]),court=sportOf(k)!=='Data charts'&&k!=='yards';
+  const k=config.kind,cols=Object.keys(rows[0]),court=['Tennis','Basketball','Football','Soccer'].includes(sportOf(k))&&k!=='yards';
   const host=$('settings');host.replaceChildren();
   function field(label,el,parent=host){
     const l=document.createElement('label');l.append(label,el);parent.append(l);return el;
@@ -52,7 +67,50 @@ function settings(){
   }
   const title=field('Chart title',document.createElement('input'));
   title.placeholder=kinds[k];title.value=config.title;title.maxLength=62;title.oninput=()=>{config.title=title.value;draw()};
-  if(k==='cloud')select('Text','text');
+  function measure(){select('Measure','agg',['count','sum','mean']);config.reduce=config.agg==='mean'?'mean':'sum';if(config.agg!=='count')select('Value','value')}
+  if(k==='profile'){
+    const pages=Math.ceil(cols.length/9);
+    if(pages>1){
+      const p=field('Columns',document.createElement('select'));
+      for(let i=0;i<pages;i++)p.add(new Option((i*9+1)+'–'+Math.min(cols.length,i*9+9),i));
+      p.value=config.page||0;p.onchange=()=>{config.page=+p.value;draw()};
+    }
+  }else if(k==='number'||k==='cards'){
+    if(k==='number'){
+      const p=field('Statistic',document.createElement('select'));
+      for(const [key,val] of Object.entries(metrics))p.add(new Option(val,key));
+      p.value=config.metric||'mean';p.onchange=()=>{config.metric=p.value;settings();draw()};
+    }
+    if(k==='cards'||!['rows','columns'].includes(config.metric))select('Column','value');
+  }else if(Object.hasOwn(catalog['Multiple variables'],k)){
+    if(!['venn','correlation'].includes(k)){
+      select(k==='radar'?'Compare groups':'Horizontal groups','category');
+      select('Summarize by','reduce',['mean','sum']);
+    }
+    const note=document.createElement('p');
+    note.textContent=k==='venn'?'Choose 2–3 yes/no columns.':k==='combo'?'First checked column is bars. Others are lines on the same scale.':k==='radar'?'Select 3–6 measures with comparable units.':'Choose 2–6 columns. Series follow column order.';
+    host.append(note);
+    const list=document.createElement('div');list.className='fieldlist';host.append(list);
+    for(const c of cols){
+      const b=document.createElement('input');b.type='checkbox';b.checked=config.fields.includes(c);
+      field(c,b,list);
+      b.onchange=()=>{config.fields=cols.filter((_,i)=>list.children[i].lastChild.checked);draw()};
+    }
+  }else if(['horizontal','diverging','pictogram','pyramid','waterfall','gantt','bullet','candle','pie'].includes(k)){
+    select(k==='gantt'?'Task':'Category','category');
+    if(k==='gantt'){select('Start · date or number','start');select('End · date or number','end')}
+    else if(k==='candle'){for(const c of ['open','close','low','high'])select(c.toUpperCase(),c)}
+    else if(k==='bullet'){select('Actual','value');select('Target','target');select('Summarize by','reduce',['mean','sum'])}
+    else if(k==='waterfall')select('Change per row','value');
+    else{
+      measure();
+      if(k==='pie'){
+        const b=document.createElement('input');b.type='checkbox';b.checked=config.explode;
+        field('Offset largest slice',b);b.onchange=()=>{config.explode=b.checked;draw()};
+      }
+    }
+  }else if(k==='cloud')select('Text','text');
+
   else if(spatial(k)||['line','area'].includes(k)){
     select('Horizontal · X','x');select('Vertical · Y','y');
     if(k==='bubble')select('Bubble size','value');
@@ -75,7 +133,7 @@ function settings(){
     const b=field('Bins across · '+config.bins,document.createElement('input'));b.type='range';b.min=3;b.max=50;b.value=config.bins;
     b.oninput=()=>{config.bins=+b.value;b.parentElement.firstChild.nodeValue='Bins across · '+b.value;draw()};
   }
-  if(!k.endsWith('Heat')&&!['heat','zones'].includes(k))select('Palette','palette',Object.keys(palettes));
+  if(!k.endsWith('Heat')&&!['heat','zones','correlation','profile'].includes(k))select('Palette','palette',Object.keys(palettes));
   const filters=$('filters');filters.replaceChildren();
   const f=field('Column',document.createElement('select'),filters);
   f.add(new Option('All rows',''));cols.forEach(c=>f.add(new Option(c,c)));f.value=filter;

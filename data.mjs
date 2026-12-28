@@ -34,6 +34,13 @@ export function sample(name){
   let seed=847;
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   const around=(m,d)=>+Math.max(.01,Math.min(.99,m+d*(rand()+rand()+rand()-1.5))).toFixed(3);
+  if(name==='Performance')return Array.from({length:10},(_,i)=>{
+    const open=50+Math.round(rand()*25),close=45+Math.round(rand()*45);
+    return {category:'Week '+(i+1),score:close,defense:Math.round(35+rand()*55),passing:Math.round(35+rand()*55),
+      target:75,change:close-open,open,close,low:Math.min(open,close)-5,high:Math.max(open,close)+7,
+      start:'2026-01-'+String(i*2+1).padStart(2,'0'),end:'2026-01-'+String(i*2+6).padStart(2,'0'),
+      shot:i%2,assist:Math.floor(i/2)%2,rebound:Math.floor(i/4)%2};
+  });
   return Array.from({length:360},(_,i)=>{
     const team=['North','South'][i%2],player=['Avery','Blair','Casey','Devon','Eli','Finn'][i%6];
     if(name==='Basketball'){
