@@ -135,3 +135,11 @@ At 1×, shots launch every 180 ms, throws every 350 ms and tennis balls travel b
 Choose [3D pie](https://aaron-ragsdale.github.io/DataVis/?demo=pie) or [3D donut](https://aaron-ragsdale.github.io/DataVis/?demo=donut) under Animations. You can also choose **Animate slices** on a regular pie or donut to keep its fields, filters and labels. Set the category, choose count, sum or average, and use the speed selector for time per slice. Each step turns the next slice toward the front and lifts it, with the value and percentage displayed beside the chart. Drag to rotate or use Rotate and Tilt under Animation settings. Choose View → 2D · Flat to compare slices without perspective. Tap a slice or legend entry to pause there.
 
 Shares are computed from the displayed measure. For averages, the denominator is the sum of category averages. Zero categories are omitted, and more than eight categories are shown as the seven largest plus a combined remainder. Use nonnegative values and at least two positive categories for playback. Run node test-slices.mjs and node test-app.mjs for animation checks.
+
+### Growing line
+
+[Play the NBA three-point example](https://aaron-ragsdale.github.io/DataVis/?demo=growing). The 47 regular-season values and five milestone labels are from the supplied growing-3pa.js example, which credits Basketball-Reference. Each point is a league average per team per game. Play advances one season every 320 ms by default. Tap the chart to restart.
+
+Use Animations → Growing line with any table. Choose a time field or file order, a numeric measurement, and an optional milestone column. Uploads with season or year and a 3PA or FG3A field open this view automatically. Repeated times are averaged by default. Select Sum for additive measurements. Missing times or measurements are skipped. Filter to 3,000 time steps or fewer.
+
+Each playback step takes the same duration. Horizontal distances reflect the time values. The moving dot interpolates between observations while the header reports the last observed value. Colors indicate the absolute change from the previous observation in the units of your measurement. Adjust the two thresholds under Animation settings. Run node test-growing.mjs and node test-app.mjs for checks.

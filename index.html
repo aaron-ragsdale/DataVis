@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=21"></head>
+<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=22"></head>
 <body>
 <header><div class="top">
 <div class="brand"><svg width="46" height="42" viewBox="0 0 46 42" aria-hidden="true"><rect x="1" y="15" width="12" height="25" rx="6" fill="#19bdce"/><rect x="17" y="2" width="12" height="38" rx="6" fill="#7950df"/><rect x="33" y="9" width="12" height="31" rx="6" fill="#fc7398"/><path d="M9 27Q23 42 37 27" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/></svg><h1>Data<span>Vis</span></h1></div>
@@ -64,6 +64,16 @@ strong { color: #08796b; }</textarea></label>
 </section>
 <aside id="movieSettings"><h2>Animation settings</h2><details class="labelEditor" id="movieLabels" hidden></details>
 <label>Title<input id="movieTitle" maxlength="34" placeholder="Automatic title"></label>
+<div id="growSettings" hidden>
+<label>Time<select id="growTime"></select></label>
+<label>Measurement<select id="growValue"></select></label>
+<label>Repeated times<select id="growCalc"><option value="mean">Average</option><option value="sum">Sum</option></select></label>
+<label>Milestone labels<select id="growEvent"></select></label>
+<details><summary>Change colors by value</summary>
+<label>Rise or drop above<input id="growThreshold" type="number" value="0.5" min="0" step="any"></label>
+<label>Sharp rise above<input id="growSharp" type="number" value="1.5" min="0" step="any"></label></details>
+<button id="nbaExample">Try NBA 3-point attempts</button>
+</div>
 <div id="sliceSettings" hidden>
 <label>View<select id="sliceView"><option value="3d">3D · Lift and rotate</option><option value="flat">2D · Flat</option></select></label>
 <div id="sliceCamera"><label>Rotate<input type="range" id="sliceYaw" min="-180" max="180" value="0"></label>
@@ -97,7 +107,7 @@ strong { color: #08796b; }</textarea></label>
 <div id="slide"></div>
 <div class="transport"><button id="prevSlide">Previous</button><span id="slideNumber"></span><button id="nextSlide">Next</button><button id="endStory">Close</button></div>
 </dialog>
-<footer>Files stay in this tab until refresh. Tables up to 10 MiB and 100,000 rows. Use tabular measurements for audio or video. Examples use invented data.</footer>
+<footer>Files stay in this tab until refresh. Tables up to 10 MiB and 100,000 rows. Use tabular measurements for audio or video. The NBA 3PA example uses a supplied historical series. Other samples use invented data.</footer>
 </main>
 <main id="prep" hidden aria-labelledby="prepTitle">
 <div class="prepTop"><div><h2 id="prepTitle" tabindex="-1">Data workspace</h2><p id="origin"></p></div>
@@ -150,4 +160,4 @@ strong { color: #08796b; }</textarea></label>
 <p id="destination"></p><button id="prepCsv">CSV ↓</button><button class="accent" id="prepSend">Save &amp; visualize →</button></div>
 <p class="prepFoot">Copies stay in this tab until refresh. Download a CSV to keep your work. Calculations are snapshots. Recalculate after changing inputs.</p>
 </main>
-<script type="module" src="app.mjs?v=21"></script></body></html>
+<script type="module" src="app.mjs?v=22"></script></body></html>

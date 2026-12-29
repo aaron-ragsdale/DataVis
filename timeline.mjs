@@ -3,7 +3,7 @@ const clean=s=>s.replace(/[ _-]/g,'').toLowerCase();
 const number=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(+v);
 const pretty=s=>s.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 const fmt=n=>Number(n.toFixed(2)).toLocaleString('en-US');
-function parseStep(v){
+export function parseStep(v){
   const s=String(v??'').trim();
   if(number(s))return ['number',+s];
   if(/^\d{4}-\d\d-\d\d(?:[T ].*)?$/.test(s)&&Number.isFinite(Date.parse(s)))return ['date',Date.parse(s)];

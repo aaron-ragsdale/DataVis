@@ -291,3 +291,6 @@ footer{padding:16px 0 28px;font-size:12px}
 #workspace[data-raised=true] #plot{touch-action:pan-y;user-select:none}
 #workspace[data-raised=true] #plot [data-projection] [data-slice]{cursor:grab!important}
 #workspace[data-raised=true] #plot:active [data-projection] [data-slice]{cursor:grabbing!important}
+#workspace[data-motion=growing] .storyOptions{display:none}
+#workspace[data-motion=growing] #plot svg{cursor:pointer}
+#nbaExample{margin-top:14px;color:#503899;background:#f0edff}

@@ -1,3 +1,4 @@
+import {nbaName,nbaRows,buildGrowing} from './growing.mjs?v=22';
 import {sliceModes,buildSlices,sliceIndex} from './slices.mjs?v=21';
 import {sports3D,flightFields,buildFlights,spinOffset} from './flights.mjs?v=19';
 import {scoreDefaults,scoreRows,sports} from './scores.mjs?v=19';
@@ -5,11 +6,11 @@ import {csv} from './prepare.mjs?v=15';
 import {setupWorkspace} from './workspace.mjs?v=17';
 import {skyline} from './skyline.mjs?v=13';
 import {templates as baseTemplates,buildMovie} from './motion.mjs?v=14';
-import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=17';
+import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=22';
 import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=17';
 import {sample,parse} from './data.mjs?v=19';
 import {setupCode} from './code.mjs?v=13';
-const templates={...baseTemplates,...sliceModes,...Object.fromEntries(Object.entries(sports3D).map(([key,s])=>[key,s.title])),skyline:'3D skyline'};
+const templates={growing:'Growing line',...baseTemplates,...sliceModes,...Object.fromEntries(Object.entries(sports3D).map(([key,s])=>[key,s.title])),skyline:'3D skyline'};
 const $=id=>document.getElementById(id);
 import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=18';
 import {icon} from './icons.mjs?v=17';
@@ -29,6 +30,8 @@ sets.set('Playmakers',Array.from({length:72},(_,i)=>{
   return {player:players[id],year:2018+year,assists:Math.round(460+160*Math.sin(.82*year+id*2.4)+65*Math.cos(.47*year+id))};
 }));
 $('source').add(new Option('Playmakers · Sample','Playmakers'));
+sets.set(nbaName,nbaRows);
+$('source').add(new Option('NBA 3PA · 1979–2026',nbaName));
 let active='location',plan,showAll=false,busy=false,source='',rules=[],saved=[],rows,filtered,config,svg='',pinned=false;
 function tiles(){
   $('tiles').innerHTML=Object.entries(goals).map(([id,[title,desc,img]],i)=>{
@@ -41,6 +44,10 @@ $('tiles').onclick=e=>{
   const id=e.target.closest('button')?.dataset.goal;
   if(id&&plan.lists[id].length){showAll=false;setGoal(id)}
 };
+function isThreePointSeries(){
+  const cols=Object.keys(rows[0]);
+  return cols.some(c=>/^(season|year)$/i.test(c))&&cols.some(c=>/^(3pa|fg3a)/i.test(c));
+}
 function setGoal(id){
   frameKey=null;
   active=id;
@@ -52,7 +59,7 @@ function setGoal(id){
   if(id==='compare'&&plan.measure)config.agg='mean';
   if(id==='progress')config.category=plan.time||plan.group;
   if(id==='story'&&plan.lists.story.includes('reach'))config.reachMetric='targets';
-  selectMode(id==='story'?(plan.lists.location.includes('reach')?'shots':'bars'):'',true);
+  selectMode(id==='story'?(isThreePointSeries()?'growing':plan.lists.location.includes('reach')?'shots':'bars'):'',true);
   tiles();
   choose(id==='story'&&!plan.x&&plan.measure?'cards':plan.lists[id][0]);
 }
@@ -94,7 +101,7 @@ function load(name){
   plan=suggest(rows,name.startsWith('local:')?'':name);
   $('sportChoice').value='auto';
   $('autoSport').textContent=['Basketball','Tennis','Football','Soccer'].includes(plan.sport)?'Auto · '+plan.sport:'Auto';
-  setGoal(name==='Playmakers'?'story':plan.goal);
+  setGoal(name==='Playmakers'||isThreePointSeries()?'story':plan.goal);
 }
 $('sportChoice').onchange=()=>{
   plan=suggest(rows,source.startsWith('local:')?'':source,$('sportChoice').value);
@@ -498,7 +505,7 @@ function defaultScope(key){
 }
 function setupSteps(){
   const key=$('orderBy').value;
-  steps=sports3D[mode]||sliceModes[mode]?[]:mode==='skyline'?Array.from({length:7},(_,i)=>({name:i===0?'Build':i===6?'Finish':'Stage '+i,rows:[]})):timeline(filtered,key);
+  steps=mode==='growing'||sports3D[mode]||sliceModes[mode]?[]:mode==='skyline'?Array.from({length:7},(_,i)=>({name:i===0?'Build':i===6?'Finish':'Stage '+i,rows:[]})):timeline(filtered,key);
   const prior=measure?.label;
   choices=measures(filtered,plan.numbers,key);
   const index=frameKey?Math.max(0,choices.findIndex(c=>c.label===prior)):0;
@@ -528,6 +535,7 @@ function selectMode(next,reset=false){
   pauseRows();
   const keepSlices=sliceModes[mode]&&sliceModes[next]&&!reset;
   if(mode!==next&&!keepSlices)config.names=new Map();
+  const wasGrowing=mode==='growing';
   const priorFlight=sports3D[mode];
   mode=next;
   const flight=sports3D[mode];
@@ -541,7 +549,7 @@ function selectMode(next,reset=false){
     $('sliceCalc').value='count';
   }
   $('workspace').dataset.flight=String(!!flight);
-  if(flight||priorFlight){
+  if(flight||priorFlight||wasGrowing){
     options('pace',flight?[['3000','0.5×'],['1500','1×'],['750','2×'],['375','4×']]:[['3000','3 s / step'],['1500','1.5 s / step'],['500','0.5 s / step'],['150','0.15 s / step']],'1500');
     $('yaw').value=flight?.angle??32;$('tilt').value=30;$('spin').checked=true;
   }
@@ -583,10 +591,20 @@ function selectMode(next,reset=false){
     options('rallyKey',[['','One continuous rally'],...cols],mapping.rally);
     $('coords').value=mapping.units;
   }
+  if(mode==='growing'){
+    const cols=Object.keys(rows[0]),pairs=cols.map(c=>[c,c]);
+    const time=cols.find(c=>/^(season|year)$/i.test(c))||axes(rows)[0]||plan.time||'';
+    const value=cols.find(c=>/^(3pa|fg3a)/i.test(c))||[plan.measure,...plan.numbers].find(c=>c&&c!==time);
+    options('growTime',[['','File order'],...pairs],time);
+    options('growValue',pairs,value);
+    options('growEvent',[['','None'],...pairs],cols.find(c=>/^(milestone|annotation|note|event_label)$/i.test(c))||'');
+    $('growCalc').value='mean';$('growThreshold').value='0.5';$('growSharp').value='1.5';
+    options('pace',[['1500','1.5 s / step'],['700','0.7 s / step'],['320','0.32 s / step'],['150','0.15 s / step']],'320');
+  }
   const missing=plan.numbers.length<2;
   $('templates').innerHTML=Object.entries({...templates,classic:'Chart playback'}).map(([id,name])=>{
     const disabled=id==='skyline'?!plan.numbers.length:missing&&['shots','heat'].includes(id);
-    const art={pie:'pie',donut:'donut',bars:'horizontal',lines:'multiLine',shots:'basketball',arcs:'basketball',throws:'football',rallies:'tennis',heat:'heat',skyline:'skyline',classic:'story'}[id];
+    const art={growing:'line',pie:'pie',donut:'donut',bars:'horizontal',lines:'multiLine',shots:'basketball',arcs:'basketball',throws:'football',rallies:'tennis',heat:'heat',skyline:'skyline',classic:'story'}[id];
     return '<button data-template="'+id+'" aria-pressed="'+((mode||'classic')===id)+'" '+(disabled?'disabled title="Needs numeric data"':'')+'>'+icon(art)+'<span>'+name+'</span></button>';
   }).join('');
 }
@@ -602,6 +620,7 @@ $('templates').onclick=e=>{
   library();settings();draw();
   if(resume&&!$('playRows').disabled)$('playRows').onclick();
 };
+$('nbaExample').onclick=()=>{$('source').value=nbaName;load(nbaName)};
 $('mapExample').onclick=()=>{
   const next=mode;
   const example=sports3D[next]?.sport||'Basketball';
@@ -631,7 +650,10 @@ function prepareMovie(){
   $('sliceSettings').hidden=!slices;
   syncSliceView();
   $('sliceField').hidden=$('sliceCalc').value==='count';
-  $('raceSettings').hidden=spatial||sky||slices;
+  const growing=mode==='growing';
+  $('growSettings').hidden=!growing;
+  $('nbaExample').hidden=source===nbaName;
+  $('raceSettings').hidden=spatial||sky||slices||growing;
   $('rankLabel').hidden=mode!=='bars';
   $('aggregate').disabled=!!(measure.count||measure.unit);
   $('aggregateLabel').hidden=$('aggregate').disabled;
@@ -650,8 +672,17 @@ function prepareMovie(){
     steps=[];
     $('orderHint').textContent='One slice per step. Change the speed below the chart.';
   }
+  if(growing){
+    steps=[];
+    $('orderHint').textContent='The axes expand as new values arrive. Colors compare consecutive observations.';
+  }
   try{
-    if(slices){
+    if(growing){
+      const sequence=buildGrowing(filtered,{time:$('growTime').value,value:$('growValue').value,event:$('growEvent').value,
+        sum:$('growCalc').value==='sum',nba:source===nbaName&&$('growValue').value==='3PA',
+        threshold:$('growThreshold').value,sharp:$('growSharp').value});
+      movie=sequence.render;steps=sequence.steps;
+    }else if(slices){
       const calc=$('sliceCalc').value;
       const sequence=buildSlices(filtered,{kind:mode,category:$('sliceBy').value,
         value:calc==='count'?'':$('sliceValue').value,mean:calc==='mean',names:config.names});
@@ -671,7 +702,7 @@ function prepareMovie(){
         x,y,result:$('verdict').value,sport:$('surface').value,units:$('coords').value});
     }
   }catch(e){$('mapExample').hidden=!spatial;$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
-  if(flight||slices){
+  if(flight||slices||growing){
     $('position').max=Math.max(1,steps.length);$('position').value=1;
     $('position').disabled=!movie;
     $('firstStep').textContent=steps[0]?.name||'';
@@ -710,6 +741,10 @@ function movieFrame(p){
   svg=movie?movie(p,movieOptions()):'';
   if(svg)$('plot').innerHTML=svg;
   $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
+  if(mode==='growing'){
+    $('inspect').textContent=!movie?'':steps.length===1?'Only one time step. Check your filters or time column.':'Tap the chart to replay from the beginning.';
+    return;
+  }
   $('inspect').textContent=raisedSlices()&&movie?'Drag to rotate. Tap a slice or label to pause there.':sliceModes[mode]?(steps.length===1?'One positive category. Choose a different grouping to play more slices.':movie?'Tap a slice or label to pause there.':''):sports3D[mode]?'Drag to rotate. Dashed lines show the projected path. Faded lines show recent plays.':mode==='skyline'?'Drag to rotate. Hover over a tower to see its row and value.':mode==='heat'?'Hover over a column for its count.':steps.length===1?'One step available. Choose another time field or File order.':'';
 }
 $('plot').addEventListener('click',e=>{
@@ -719,7 +754,7 @@ $('plot').addEventListener('click',e=>{
   if(item){pauseRows();movieFrame(Number(item.dataset.slice))}
 });
 $('sliceBy').onchange=()=>{config.names=new Map();pauseRows();prepareMovie();paintFrame()};
-for(const id of ['sliceValue','sliceCalc','heightKey','mx','my','endX','endY','rallyKey','verdict','surface','coords','aggregate','rank','racer']){
+for(const id of ['growTime','growValue','growEvent','growCalc','growThreshold','growSharp','sliceValue','sliceCalc','heightKey','mx','my','endX','endY','rallyKey','verdict','surface','coords','aggregate','rank','racer']){
   $(id).onchange=()=>{pauseRows();prepareMovie();paintFrame()};
 }
 let drag=null,rotatedSlice=false;
@@ -772,7 +807,7 @@ function playMovie(){
     const p=Math.min(steps.length-1,start+Math.max(0,now-time)/duration);
     if(now-last>=32||p===steps.length-1){
       const base=Math.floor(p),u=Math.min(1,(p-base)/.78);
-      try{movieFrame(reduce?Math.max(0,base):(mode==='skyline'||sports3D[mode]||sliceModes[mode])?p:Math.min(steps.length-1,base+u))}
+      try{movieFrame(reduce?Math.max(0,base):(mode==='growing'||mode==='skyline'||sports3D[mode]||sliceModes[mode])?p:Math.min(steps.length-1,base+u))}
       catch(e){pauseRows();error(e.message);return}
       last=now;
     }
@@ -818,7 +853,7 @@ $('record').onclick=async()=>{
     while(!stopRecording){
       const elapsed=performance.now()-start;
       const p=Math.max(-intro,Math.min(last,(elapsed-500)/pace-intro)),base=Math.floor(p);
-      await drawVideo((mode==='skyline'||sports3D[mode]||sliceModes[mode])?p:base+Math.min(1,(p-base)/.78));
+      await drawVideo((mode==='growing'||mode==='skyline'||sports3D[mode]||sliceModes[mode])?p:base+Math.min(1,(p-base)/.78));
       status.textContent='Recording '+Math.round(100*(p+intro)/(last+intro))+'% · Keep this tab open';
       if(elapsed>(last+intro)*pace+1300)break;
       await new Promise(resolve=>setTimeout(resolve,28));
@@ -907,6 +942,10 @@ $('playRows').onclick=()=>{
   tick();
 };
 for(const event of ['pointerover','focusin','click'])$('plot').addEventListener(event,e=>{
+  if(mode==='growing'){
+    if(event==='click'&&movie&&!recording)$('restartMovie').onclick();
+    return;
+  }
   const mark=e.target.closest('[data-tip]');
   if(event==='click')pinned=mark&&pinned!==mark?mark:false;
   $('inspect').textContent=(pinned?'Pinned · ':'')+((pinned||mark)?.dataset.tip||hint);
@@ -999,7 +1038,7 @@ function saveData(name,data,view){
   }
 setupCode(()=>filtered,download,error);
 const demo=new URLSearchParams(globalThis.location?.search).get('demo');
-$('source').value=demo==='playmakers'?'Playmakers':demo==='skyline'?'Football':'Basketball';
+$('source').value=demo==='growing'?nbaName:demo==='playmakers'?'Playmakers':demo==='skyline'?'Football':'Basketball';
 load($('source').value);
 if(demo==='skyline'){setGoal('story');selectMode('skyline');library();settings();draw()}
 if(Object.hasOwn(sliceModes,demo)){
@@ -1009,6 +1048,7 @@ if(Object.hasOwn(sports3D,demo)){
   const name=sports3D[demo].sport;
   $('source').value=name;load(name);setGoal('story');selectMode(demo);library();settings();draw();
 }
+if(demo==='growing'&&globalThis.requestAnimationFrame&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)$('playRows').onclick();
 if(demo==='boxscore')$('openScores').onclick();
 
 refreshWorkspace();

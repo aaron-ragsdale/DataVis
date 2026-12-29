@@ -488,3 +488,25 @@ for(const kind of ['pie','donut']){
   elem('playRows').onclick();finish();
 }
 console.log('3D slice drag, flat toggle and playback passed');
+
+elem('source').onchange({target:{value:'NBA 3PA'}});
+assert.equal(elem('workspace').dataset.motion,'growing');
+assert.equal(elem('position').max,47);
+assert.equal(elem('pace').value,'320');
+elem('playRows').onclick();finish();
+assert.match(elem('plot').innerHTML,/2025-26 · 37.0/);
+elem('restartMovie').onclick();finish();
+const seasonsCSV='Season,FG3A,annotation\n2023-24,34,Final\n2021-22,12,Start\n2022-23,,\n2021-22,18,';
+await elem('file').onchange({target:{files:[{name:'seasons.csv',text:async()=>seasonsCSV}]}});
+assert.equal(elem('workspace').dataset.motion,'growing');
+assert.equal(elem('position').max,2);
+assert.match(elem('plot').innerHTML,/2021-22 · 15.0/);
+assert.doesNotMatch(elem('plot').innerHTML,/Curry|Final/);
+elem('growCalc').value='sum';elem('growCalc').onchange();
+assert.match(elem('plot').innerHTML,/2021-22 · 30.0/);
+elem('next').onclick();
+assert.match(elem('plot').innerHTML,/Final/);
+selectTemplate('lines');selectTemplate('growing');
+assert.equal(elem('source').value,'local:seasons.csv');
+assert.equal(elem('playRows').disabled,false);
+console.log('Growing line sample, replay, uploaded season table, custom milestones and switching passed');
