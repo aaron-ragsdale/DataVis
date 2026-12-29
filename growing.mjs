@@ -57,7 +57,14 @@ export function buildGrowing(rows,{time,value,event,threshold=.5,sharp=1.5,sum=f
   const show=n=>is3pa?n.toFixed(1):num(n);
   const heading=nba?'3-point attempts per team per game':(sum?'Total ':'Average ')+value+' by '+(time||'row');
   const scaleFloor=is3pa?5:Math.max(Math.abs(steps[0].v),Math.abs(steps[1]?.v||0))||1;
-  const annotations=steps.filter(s=>s.notes.size);
+  // Measure once per series. Headless SVG consumers may have no canvas.
+  const ctx=globalThis.document?.createElement('canvas').getContext?.('2d');
+  if(ctx)ctx.font='650 14px system-ui, sans-serif';
+  const annotations=steps.filter(s=>s.notes.size).map(step=>{
+    const name=cut([...step.notes].join(' · '),32);
+    const width=Math.ceil(ctx?ctx.measureText(name).width:name.length*7.8)+4;
+    return {x:step.x,name,width};
+  });
   function render(position,{title,caption,filter}={}){
     const p=Math.max(0,Math.min(position,steps.length-1)),i=Math.floor(p),a=steps[i],b=steps[i+1]||a;
     const f=p-i,x=a.x+(b.x-a.x)*f,v=a.v+(b.v-a.v)*f;
@@ -89,14 +96,19 @@ export function buildGrowing(rows,{time,value,event,threshold=.5,sharp=1.5,sum=f
     let labels='';
     for(let j=annotations.length-1;j>=0;j--){
       const step=annotations[j];if(step.x>x)continue;
-      const px=X(step.x),name=cut([...step.notes].join(' · '),32),width=name.length*7.8+12;
-      const left=Math.max(14,Math.min(825-width,px>490?px-width:px));
-      const lane=[j%3,(j+1)%3,(j+2)%3].find(k=>lanes[k].every(([l,r])=>left>r+6||left+width+6<l));
+      const px=X(step.x),{name,width}=step;
+      // Prefer the right as soon as the full label fits, then try the left.
+      let lane,right;
+      for(right of [true,false]){
+        const left=right?px+6:px-6-width;
+        if(left<14||left+width>825)continue;
+        lane=[j%3,(j+1)%3,(j+2)%3].find(k=>lanes[k].every(([l,r])=>left>r+6||left+width+6<l));
+        if(lane!=null){lanes[lane].push([left,left+width]);break}
+      }
       if(lane==null)continue;
-      lanes[lane].push([left,left+width]);
       const y=115+lane*30;
       s+=line(px,y+6,px,B,'#9bb8b3',1.3,'stroke-dasharray="4 5"');
-      labels+='<g stroke="white" stroke-width="4" paint-order="stroke">'+text(left+6,y,name,14,'#214945','start',650)+'</g>';
+      labels+='<g stroke="white" stroke-width="4" paint-order="stroke">'+text(px+(right?6:-6),y,name,14,'#214945',right?'start':'end',650)+'</g>';
     }
     s+=labels;
     for(let k=0;k<=i&&k<steps.length-1;k++){

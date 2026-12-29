@@ -1,4 +1,4 @@
-import {nbaName,nbaRows,buildGrowing} from './growing.mjs?v=22';
+import {nbaName,nbaRows,buildGrowing} from './growing.mjs?v=23';
 import {sliceModes,buildSlices,sliceIndex} from './slices.mjs?v=21';
 import {sports3D,flightFields,buildFlights,spinOffset} from './flights.mjs?v=19';
 import {scoreDefaults,scoreRows,sports} from './scores.mjs?v=19';
