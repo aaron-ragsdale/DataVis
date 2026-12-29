@@ -9,7 +9,7 @@ import {sample,parse} from './data.mjs?v=17';
 import {setupCode} from './code.mjs?v=13';
 const templates={...baseTemplates,skyline:'3D skyline'};
 const $=id=>document.getElementById(id);
-import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=17';
+import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=18';
 import {icon} from './icons.mjs?v=17';
 palettes.Play=['#7751dc','#069fca','#e7517e','#12ad88','#ef981b','#4352ae'];
 const sets=new Map(),names=['Basketball','Tennis','Football','Soccer','Training','Performance','Movement'];

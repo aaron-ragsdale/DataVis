@@ -384,3 +384,20 @@ assert.equal(location.hash,'#charts');
 assert.equal(elem('scoreCount').textContent,'1 game');
 assert.match(elem('plot').innerHTML,/Jay · PTS 12 · Makes 5 · Misses 4 · Att 9 · Shot % 55.6/);
 console.log('Game picker, editable totals and manual quarter entry passed');
+
+for(const sport of ['Basketball','Football','Soccer','Tennis','Playmakers']){
+  elem('source').onchange({target:{value:sport}});
+  clickGoal('results');
+  const suggested=[...elem('library').innerHTML.matchAll(/data-kind="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(suggested.slice(0,2),['cards','boxScore']);
+  assert.equal(suggested.filter(k=>k==='boxScore').length,1);
+  elem('library').onclick({target:{closest:()=>({dataset:{kind:'boxScore'}})}});
+  assert.match(elem('plot').innerHTML,/box score/i);
+}
+for(const row of [{player:'A',team:'B',pts:20},{makes:2,misses:1},{game:1,team:'C',runs:3},{FGM:3,FGA:7}]){
+  assert.ok(suggest([row]).lists.results.slice(0,2).includes('boxScore'));
+}
+for(const row of [{student:'A',points:80},{year:2026,revenue:41},targetRows[0]]){
+  assert.ok(!suggest([row]).lists.results.includes('boxScore'));
+}
+console.log('Sports box scores appear once on the first Results row and open from Suggested');

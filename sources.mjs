@@ -46,14 +46,22 @@ export function suggest(rows,sample='',sportOverride='auto'){
   if(x&&y)Object.assign(mappings,{x,y});
   else if(numbers.length>=2)Object.assign(mappings,{x:numbers[0],y:numbers[1]});
   for(const part of ['start','end'])mappings[part]=has(new RegExp('^'+part+'(date|time)?$','i'));
+  // A generic score or points column alone can also describe grades or a survey.
+  const sportsSample=['Basketball','Football','Soccer','Tennis','Playmakers'].includes(sample);
+  const sportsFields=has(/^(fgm|fga|3pm|3pa|ftm|fta|rebounds?|assists?|shotvalue|shotmadeflag|shotresult|touchdowns?|passingyards|rushingyards|playtype|goals?|saves|aces|doublefaults|innings?|rbi|homeruns?)$/i);
+  const identity=has(/^(player|athlete|team|club|game|match)(id|name|number)?$/i);
+  const recordedStats=has(/^(points|pts|score|makes?|misses|attempts|yards|shots?|runs|hits|winners|result|outcome|stroke|action|quarter|qtr|period|set)$/i);
+  const suggestBox=!reach&&(sportsSample||['Basketball','Football','Soccer','Tennis'].includes(sportOverride)||
+    sportsFields||identity&&(recordedStats||has(/^(game|match)(id|number)?$/i)&&metrics.length)||
+    has(/^(made|makes)$/i)&&has(/^(misses|missed|attempts)$/i));
   const lists={
-    results:[...(measure?['cards']:[]),'number','profile','bar','donut','pie',...(labels.length?['cloud']:[])],
+    results:[...(measure?['cards']:[]),...(suggestBox?['boxScore']:[]),'number','profile','bar','donut','pie',...(labels.length?['cloud']:[])],
     compare:['bar','horizontal',...(metrics.length>=2?['groupBar','groupHorizontal','combo']:[]),...(metrics.length>=3?['radar']:[]),...(measure?['box']:[]),'donut','treemap'],
     progress:[...(time&&measure&&time!==measure?['line','area']:[]),...(metrics.length>=2?['multiLine','groupBar','combo']:[]),...(mappings.start&&mappings.end?['gantt']:[]),...(measure?['waterfall']:[])],
     location:[...map,...(reach?['reach']:[]),'heat','scatter',...(metrics.length?['bubble']:[])],
     story:[...(reach?['reach']:[]),...(x&&y?[...map,'scatter','heat']:[]),'bar','number',...(measure?['cards','histogram']:[]),'donut']
   };
-  lists.results.push('boxScore');lists.compare.push('boxScore');
+  lists.compare.push('boxScore');
   if(measure)lists.results.push('histogram','box',...(numbers.length>=2?['scatter','trend','correlation']:[]));
   if(numbers.length<2)lists.location=[];
   const goal=x&&y?'location':time&&measure&&time!==measure?'progress':measure&&group!==measure&&labels.length?'compare':'results';
