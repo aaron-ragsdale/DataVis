@@ -401,3 +401,42 @@ for(const row of [{student:'A',points:80},{year:2026,revenue:41},targetRows[0]])
   assert.ok(!suggest([row]).lists.results.includes('boxScore'));
 }
 console.log('Sports box scores appear once on the first Results row and open from Suggested');
+for(const [key,sport] of [['arcs','Basketball'],['throws','Football'],['rallies','Tennis']]){
+  elem('source').value=sport;elem('source').onchange({target:{value:sport}});
+  clickGoal('story');selectTemplate(key);
+  const startSVG=elem('plot').innerHTML;
+  assert.match(startSVG,/Illustrative flight paths/);
+  assert.equal(elem('playRows').disabled,false);
+  elem('playRows').onclick();
+  pending(performance.now()+2880);
+  assert.notEqual(elem('plot').innerHTML,startSVG);
+  assert.doesNotMatch(elem('plot').innerHTML,/NaN|undefined|Infinity/);
+  finish();elem('restartMovie').onclick();finish();
+  elem('previous').onclick();
+  const beforeDrag=elem('plot').innerHTML;
+  elem('plot').onpointerdown({clientX:5,pointerId:5});
+  elem('plot').onpointermove({clientX:155,pointerId:5});
+  elem('plot').onpointerup();
+  assert.notEqual(elem('plot').innerHTML,beforeDrag);
+  selectTemplate('bars');
+  assert.match(elem('plot').innerHTML,/Bar chart race/);
+}
+selectTemplate('throws');
+assert.equal(elem('source').value,'Football');
+assert.match(elem('plot').innerHTML,/3D football throws/);
+selectTemplate('arcs');
+assert.equal(elem('source').value,'Basketball');
+assert.match(elem('plot').innerHTML,/3D shot arcs/);
+await elem('file').onchange({target:{files:[{name:'passes.csv',text:async()=>'throw_x,throw_y,catch_x,catch_y,caught\n.2,.1,.4,.6,yes'}]}});
+clickGoal('story');selectTemplate('throws');
+assert.equal(elem('source').value,'local:passes.csv');
+assert.match(elem('plot').innerHTML,/Pass 1 \/ 1/);
+elem('playRows').onclick();finish();
+assert.match(elem('plot').innerHTML,/Complete  1/);
+selectTemplate('rallies');
+assert.equal(elem('source').value,'local:passes.csv');
+assert.equal(elem('playRows').disabled,true);
+elem('mapExample').onclick();
+assert.equal(elem('source').value,'Tennis');
+assert.match(elem('plot').innerHTML,/3D tennis rallies/);
+console.log('Sports templates, replay, dragging, sample switching, upload preservation and single-pass playback passed');

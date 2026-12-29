@@ -50,9 +50,16 @@ export function sample(name){
       const rim=rand()<.43,angle=(rand()-.5)*2.8;
       return {player,game:1+Math.floor(i/60),quarter:1+Math.floor(i%60/15),x:around(rim?.15:.105+.49*Math.cos(angle),.11),y:around(rim?.5:.5+.49*Math.sin(angle),.12),result:rand()<(rim?.67:.38)?'Made':'Miss',points:rim?2:3,team};
     }
-    if(name==='Football')return {game:1+Math.floor(i/60),quarter:1+Math.floor(i%60/15),play_type:['Rush','Pass','Screen','Option','Pass'][i%5],x:around(.51,.33),y:around(.5,.45),yards:Math.round(34*rand()-9),team};
+    if(name==='Football'){
+      const play_type=['Rush','Pass','Screen','Option','Pass'][i%5];
+      const x=around(.51,.33),y=around(.5,.45),yards=Math.round(34*rand()-9);
+      const pass=play_type==='Pass'||play_type==='Screen';
+      const end_x=pass?Math.min(.99,Math.max(.01,x+yards/120)):'';
+      const end_y=pass?Math.min(.99,Math.max(.01,y+.28*Math.sin(i*1.7))):'';
+      return {game:1+Math.floor(i/60),quarter:1+Math.floor(i%60/15),play_type,x,y,yards,team,end_x,end_y,completion:pass?(i%3?'Complete':'Incomplete'):''};
+    }
     if(name==='Soccer')return {player,game:1+Math.floor(i/60),half:1+Math.floor(i%60/30),x:around(i%2?.78:.22,.25),y:around(.5,.4),team,action:rand()<.4?'Shot':'Pass'};
     if(name==='Training')return {player,week:i+1,score:Math.round(60+20*Math.sin(i/18)+rand()*15),team,notes:['steady pace strong finish','quick steps good pace','steady recovery','strong start steady pace'][i%4]};
-    return {match:1+Math.floor(i/60),set:1+Math.floor(i%60/20),stroke:['Serve','Forehand','Backhand','Volley','Serve','Forehand'][i%6],x:around(i%6===0||i%6===4?.68:.84,.155),y:around(rand()<.55?.3:.7,.185),speed:Math.round(70+rand()*115),result:rand()<.68?'Winner':'Returned',player:['Avery','Blair','Casey','Devon','Eli','Finn'][Math.floor(i/60)%3*2+i%2]};
+    return {match:1+Math.floor(i/60),set:1+Math.floor(i%60/20),rally:1+Math.floor(i/10),stroke:['Serve','Forehand','Backhand','Volley','Serve','Forehand'][i%6],x:around(i%2?.85:.15,.135),y:around(rand()<.55?.3:.7,.185),speed:Math.round(70+rand()*115),result:i%10===9?'Winner':'Returned',player:['Avery','Blair','Casey','Devon','Eli','Finn'][Math.floor(i/60)%3*2+i%2]};
   });
 }

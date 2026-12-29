@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=17"></head>
+<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=19"></head>
 <body>
 <header><div class="top">
 <div class="brand"><svg width="46" height="42" viewBox="0 0 46 42" aria-hidden="true"><rect x="1" y="15" width="12" height="25" rx="6" fill="#19bdce"/><rect x="17" y="2" width="12" height="38" rx="6" fill="#7950df"/><rect x="33" y="9" width="12" height="31" rx="6" fill="#fc7398"/><path d="M9 27Q23 42 37 27" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/></svg><h1>Data<span>Vis</span></h1></div>
@@ -68,12 +68,14 @@ strong { color: #08796b; }</textarea></label>
 <label id="aggregateLabel">Calculation<select id="aggregate"><option value="mean">Average</option><option value="sum">Sum</option></select></label>
 <label id="rankLabel">Rank<select id="rank"><option value="high">Highest first</option><option value="low">Lowest first</option></select></label></div>
 <div id="mapSettings">
-<label>Surface<select id="surface"><option>Grid</option><option>Basketball</option><option>Tennis</option><option>Football</option><option>Soccer</option><option>Screen</option></select></label>
+<label id="surfaceLabel">Surface<select id="surface"><option>Grid</option><option>Basketball</option><option>Tennis</option><option>Football</option><option>Soccer</option><option>Screen</option></select></label>
 <label>Across · X<select id="mx"></select></label><label>Down · Y<select id="my"></select></label>
+<div id="passEnd" hidden><label>End X<select id="endX"></select></label><label>End Y<select id="endY"></select></label></div>
+<label id="rallyLabel" hidden>Rally ID<select id="rallyKey"></select></label>
 <label>Coordinates<select id="coords"><option value="normalized">0 to 1</option><option value="percent">0 to 100</option><option value="native">Court or screen units</option></select></label>
 <label id="verdictLabel">Outcome<select id="verdict"></select></label>
 </div>
-<label id="heightLabel">Height<select id="heightKey"></select></label>
+<p id="flightHelp" hidden></p><label id="heightLabel">Height<select id="heightKey"></select></label>
 <div id="cameraSettings"><label>Rotate<input id="yaw" type="range" min="-180" max="180" value="32"></label>
 <label>Tilt<input id="tilt" type="range" min="15" max="42" value="37"></label><label id="spinLabel"><input type="checkbox" id="spin" checked> Auto-rotate</label></div>
 <button id="mapExample" hidden>Try basketball sample</button>
@@ -140,4 +142,4 @@ strong { color: #08796b; }</textarea></label>
 <p id="destination"></p><button id="prepCsv">CSV ↓</button><button class="accent" id="prepSend">Save &amp; visualize →</button></div>
 <p class="prepFoot">Copies stay in this tab until refresh. Download a CSV to keep your work. Calculations are snapshots. Recalculate after changing inputs.</p>
 </main>
-<script type="module" src="app.mjs?v=18"></script></body></html>
+<script type="module" src="app.mjs?v=19"></script></body></html>

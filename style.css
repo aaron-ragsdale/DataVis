@@ -283,3 +283,7 @@ footer{padding:16px 0 28px;font-size:12px}
 #settings details label:has(input[type=checkbox]){display:flex;justify-content:space-between;align-items:center}
 #settings details input[type=checkbox]{width:18px}
 #scoreBar:not([hidden])~#plot svg{min-width:650px}
+#workspace[data-flight=true] .storyOptions{display:none}
+#workspace[data-flight=true] #plot{cursor:grab;touch-action:none}
+#workspace[data-flight=true] #plot:active{cursor:grabbing}
+#flightHelp{font-size:13px;color:#514676;background:#f3f0ff;padding:10px;border-radius:10px}

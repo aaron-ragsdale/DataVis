@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {buildFlights,flightFields,sports3D} from './flights.mjs';
+import {sample} from './data.mjs';
+for(const [kind,spec] of Object.entries(sports3D)){
+  const rows=sample(spec.sport),mapping=flightFields(rows,kind,true);
+  assert.equal(mapping.x,'y');
+  assert.equal(mapping.y,'x');
+  const {steps,render,note}=buildFlights(rows,kind,mapping);
+  assert.match(note,/First/);
+  assert.notEqual(render(.3),render(.8));
+  assert.notEqual(render(1,{yaw:0}),render(1,{yaw:30}));
+  assert.equal(render(2.5),render(2.5));
+  assert.match(render(steps.length-1),/Finished/);
+  assert.match(render(0,{caption:'<test>'}),/&lt;test&gt;/);
+  for(const p of [0,.5,3,8.5,steps.length-1])assert.doesNotMatch(render(p),/NaN|Infinity|undefined/);
+}
+const shots=[{shot_x:10,shot_y:60,made:1},{shot_x:29,shot_y:42,made:0},{shot_x:20,shot_y:90,made:'pending'}];
+const basketball=buildFlights(shots,'arcs',flightFields(shots,'arcs'));
+assert.match(basketball.render(12),/Made  1.*Missed  1.*Unknown/);
+const passes=[{start_x:8,start_y:10,end_x:52,end_y:110,completion:'Incomplete'}];
+const fields={...flightFields(passes,'throws'),units:'native'};
+assert.match(buildFlights(passes,'throws',fields).render(4),/Incomplete  1/);
+assert.throws(()=>buildFlights(passes,'throws',{...fields,x2:'start_x'}));
+const hits=[1,1,1,2,2].map((point,i)=>({point,hit_x:.5,hit_y:i%2?.8:.2,player:'<A>'}));
+const mapping=flightFields(hits,'rallies');
+assert.equal(buildFlights(hits,'rallies',mapping).steps.length,4);
+assert.match(buildFlights(hits,'rallies',mapping).render(2),/Rally 2.*&lt;A&gt;/);
+assert.throws(()=>buildFlights([hits[0],hits[2]],'rallies',mapping,hits));
+assert.throws(()=>buildFlights([hits[2],hits[3]],'rallies',mapping));
+assert.throws(()=>buildFlights([hits[0],{...hits[1],hit_y:''},hits[2]],'rallies',mapping));
+console.log('3D flight mappings, outcomes, time, missing data, filtering and rally boundaries passed');

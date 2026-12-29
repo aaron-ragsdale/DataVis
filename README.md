@@ -115,3 +115,17 @@ Choose **Create box score** beside the chart picker to summarize the current fil
 - **Football**, **Soccer** and **Tennis** use quarters, halves and sets. Choose **Other** for custom columns. Check the field mappings and use **More stats to total** to choose additive measures. Exclude rates, IDs and cumulative snapshots. Event counts show up to eight distinct event types per game.
 
 Select a game above the visualization. Save the score sheet as SVG or PNG, or use **Game CSV** for player totals (team totals if there are no players). **Edit totals · all games** opens a separate table with one row per player per team per game, avoiding duplicate subtotals. Run node test-scores.mjs for scoring checks.
+
+### 3D sports replays
+
+Open Animations, select a template and press Play. These adaptations of the supplied shot arcs, football throws and tennis rallies use the shared timeline, drag rotation, tilt, auto-rotation, filters, captions, frame downloads and video recorder. The examples use invented data. The animation uses file order and illustrative heights, bounces and timing. It does not reconstruct measured ball flight.
+
+| Example | Data in file order | Native coordinates, width × length |
+| --- | --- | --- |
+| [3D shot arcs](https://aaron-ragsdale.github.io/DataVis/?demo=arcs) | One row per shot, X and Y at release, optional outcome | 50 × 47 feet |
+| [3D football throws](https://aaron-ragsdale.github.io/DataVis/?demo=throws) | One row per pass, start X/Y, end X/Y, optional completion | 53⅓ × 120 yards |
+| [3D tennis rallies](https://aaron-ragsdale.github.io/DataVis/?demo=rallies) | One X/Y pair per hit. Use a rally or point ID to separate exchanges. | 36 × 78 feet |
+
+Select the columns in Animation settings. X runs across the short dimension, Y runs down the long dimension from the top baseline or end line. Built-in samples automatically swap their landscape coordinates. Uploads default to 0–1 or 0–100. Select native units for physical measurements. Missing or out-of-range coordinates are skipped. A missing hit or filtered gap breaks the tennis path. With no rally ID, contiguous hits within a match and set are treated as one rally.
+
+At 1×, shots launch every 180 ms, throws every 350 ms and tennis balls travel between hits in 700 ms. Green and red show known outcomes, gold indicates no classification, and tennis colors alternate. Dashed paths lead the ball and faint trails retain up to 36 prior launches. Use filters to narrow longer tables to the first 200 shots, 150 throws or 200 tennis flights. Run node test-flights.mjs and node test-app.mjs to check motion and controls.

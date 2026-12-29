@@ -34,7 +34,7 @@ export function scoreDefaults(rows,sport){
   o.mode=court&&o.result&&!counted?'shots':'totals';
   if(!court)o.makes=o.misses=o.attempts='';
   const excluded=new Set([o.game,o.period,o.team,o.player,o.points,o.makes,o.misses,o.attempts,o.result,o.event]);
-  o.stats=fields.filter(k=>!excluded.has(k)&&!/(%|percent|pct|average|^avg|^id$|id$|^x$|^y$|^speed$|^time$|^index$|^session$)/.test(clean(k))&&rows.slice(0,200).some(r=>num(r[k])!=null)).slice(0,10);
+  o.stats=fields.filter(k=>!excluded.has(k)&&!/(%|percent|pct|average|^avg|^id$|id$|^x$|^y$|^end[xy]$|^rally$|^speed$|^time$|^index$|^session$)/.test(clean(k))&&rows.slice(0,200).some(r=>num(r[k])!=null)).slice(0,10);
   return o;
 }
 const add=(a,b)=>a==null&&b==null?null:(a??0)+(b??0);
