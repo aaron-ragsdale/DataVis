@@ -2,7 +2,7 @@ import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,e
 import {sample,parse} from './data.mjs?v=6';
 import {setupCode} from './code.mjs';
 const $=id=>document.getElementById(id);
-import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=8';
+import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=9';
 import {icon} from './icons.mjs?v=8';
 palettes.Play=['#7751dc','#069fca','#e7517e','#12ad88','#ef981b','#4352ae'];
 const sets=new Map(),names=['Basketball','Tennis','Football','Soccer','Training','Performance','Movement'];

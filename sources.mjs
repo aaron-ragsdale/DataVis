@@ -4,7 +4,7 @@ export const goals={
   compare:['Compare','Players & teams','groupBar'],
   progress:['Progress','Over time','multiLine'],
   location:['Location','Where did it happen?','pin'],
-  story:['Animations &amp; Storytelling','Play your data','story']
+  story:['Animations','What story does it tell?','story']
 };
 export function tableOnly(name){
   if(!/\.(csv|tsv|json)$/i.test(name))throw Error('Open a CSV, TSV or JSON table. For video or audio, use a table of measurements.');
