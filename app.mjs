@@ -411,6 +411,10 @@ $('templates').onclick=e=>{
 };
 function prepareMovie(){
   movie=null;
+  if(active==='story'){
+    const total=mode&&$('aggregate').value==='sum';
+    options('watch',choices.map((c,i)=>[String(i),total&&!c.unit?c.label.replace(/^Mean /,'Total '):c.label]),$('watch').value);
+  }
   if(!mode)return;
   const spatial=['heat','shots'].includes(mode);
   $('badge').textContent=templates[mode];

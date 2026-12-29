@@ -10,7 +10,7 @@ class Element {
 }
 const elements=new Map();
 globalThis.document={getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id)},createElement(){return new Element()}};
-globalThis.Option=Element;
+globalThis.Option=class extends Element {constructor(label,value){super();this.label=label;this.value=value}};
 document.getElementById('starter').value='JavaScript';
 await import('./app.mjs');
 const elem=id=>document.getElementById(id);
@@ -180,6 +180,10 @@ import {buildMovie} from './motion.mjs';
 elem('source').onchange({target:{value:'Playmakers'}});
 assert.match(elem('plot').innerHTML,/Year 2018/);
 assert.match(elem('plot').innerHTML,/Total assists/);
+assert.equal(elem('watch').children[0].label,'Total assists');
+elem('aggregate').value='mean';elem('aggregate').onchange();
+assert.equal(elem('watch').children[0].label,'Mean assists');
+elem('aggregate').value='sum';elem('aggregate').onchange();
 elem('next').onclick();
 assert.match(elem('plot').innerHTML,/Year 2019/);
 selectTemplate('lines');
