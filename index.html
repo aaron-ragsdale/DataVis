@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=20"></head>
+<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=21"></head>
 <body>
 <header><div class="top">
 <div class="brand"><svg width="46" height="42" viewBox="0 0 46 42" aria-hidden="true"><rect x="1" y="15" width="12" height="25" rx="6" fill="#19bdce"/><rect x="17" y="2" width="12" height="38" rx="6" fill="#7950df"/><rect x="33" y="9" width="12" height="31" rx="6" fill="#fc7398"/><path d="M9 27Q23 42 37 27" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/></svg><h1>Data<span>Vis</span></h1></div>
@@ -65,6 +65,9 @@ strong { color: #08796b; }</textarea></label>
 <aside id="movieSettings"><h2>Animation settings</h2><details class="labelEditor" id="movieLabels" hidden></details>
 <label>Title<input id="movieTitle" maxlength="34" placeholder="Automatic title"></label>
 <div id="sliceSettings" hidden>
+<label>View<select id="sliceView"><option value="3d">3D · Lift and rotate</option><option value="flat">2D · Flat</option></select></label>
+<div id="sliceCamera"><label>Rotate<input type="range" id="sliceYaw" min="-180" max="180" value="0"></label>
+<label>Tilt<input type="range" id="sliceTilt" min="25" max="60" value="38"></label></div>
 <label>One slice per<select id="sliceBy"></select></label>
 <label>Slice size<select id="sliceCalc"><option value="count">Count rows</option><option value="sum">Sum</option><option value="mean">Average</option></select></label>
 <label id="sliceField">Value<select id="sliceValue"></select></label>
@@ -147,4 +150,4 @@ strong { color: #08796b; }</textarea></label>
 <p id="destination"></p><button id="prepCsv">CSV ↓</button><button class="accent" id="prepSend">Save &amp; visualize →</button></div>
 <p class="prepFoot">Copies stay in this tab until refresh. Download a CSV to keep your work. Calculations are snapshots. Recalculate after changing inputs.</p>
 </main>
-<script type="module" src="app.mjs?v=20"></script></body></html>
+<script type="module" src="app.mjs?v=21"></script></body></html>

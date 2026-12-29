@@ -474,3 +474,17 @@ assert.equal(elem('playRows').disabled,true);
 elem('clear').onclick();
 assert.equal(elem('playRows').disabled,false);
 console.log('Animated pie and donut timing, replay, step controls, static handoff and filters passed');
+for(const kind of ['pie','donut']){
+  selectTemplate(kind);
+  const before=elem('plot').innerHTML;
+  assert.match(before,/data-projection="3d"/);
+  elem('plot').onpointerdown({clientX:5,pointerId:7});
+  elem('plot').onpointermove({clientX:105,pointerId:7});
+  elem('plot').onpointerup();
+  assert.notEqual(elem('plot').innerHTML,before);
+  elem('sliceView').value='flat';elem('sliceView').onchange();
+  assert.doesNotMatch(elem('plot').innerHTML,/data-projection/);
+  elem('sliceView').value='3d';elem('sliceView').onchange();
+  elem('playRows').onclick();finish();
+}
+console.log('3D slice drag, flat toggle and playback passed');

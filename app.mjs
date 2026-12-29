@@ -1,4 +1,4 @@
-import {sliceModes,buildSlices,sliceIndex} from './slices.mjs?v=20';
+import {sliceModes,buildSlices,sliceIndex} from './slices.mjs?v=21';
 import {sports3D,flightFields,buildFlights,spinOffset} from './flights.mjs?v=19';
 import {scoreDefaults,scoreRows,sports} from './scores.mjs?v=19';
 import {csv} from './prepare.mjs?v=15';
@@ -533,6 +533,7 @@ function selectMode(next,reset=false){
   const flight=sports3D[mode];
   $('workspace').dataset.slices=String(!!sliceModes[mode]);
   if(sliceModes[mode]&&!keepSlices){
+    $('sliceView').value='3d';$('sliceYaw').value=-22;$('sliceTilt').value=38;
     const cols=Object.keys(rows[0]);
     const category=cols.find(k=>/^(play_type|stroke|action|result|outcome)$/i.test(k))||plan.group||cols[0];
     options('sliceBy',cols.map(k=>[k,k]),category);
@@ -628,6 +629,7 @@ function prepareMovie(){
   $('cameraSettings').hidden=mode!=='heat'&&!sky&&!flight;
   const slices=!!sliceModes[mode];
   $('sliceSettings').hidden=!slices;
+  syncSliceView();
   $('sliceField').hidden=$('sliceCalc').value==='count';
   $('raceSettings').hidden=spatial||sky||slices;
   $('rankLabel').hidden=mode!=='bars';
@@ -680,8 +682,16 @@ function prepareMovie(){
   $('record').disabled=$('playRows').disabled;
   $('restartMovie').disabled=$('playRows').disabled;
 }
+function raisedSlices(){
+  return !!sliceModes[mode]&&$('sliceView').value==='3d';
+}
+function syncSliceView(){
+  $('sliceCamera').hidden=!raisedSlices();
+  $('workspace').dataset.raised=String(raisedSlices());
+}
+$('sliceView').onchange=()=>{pauseRows();syncSliceView();movieFrame(position)};
 function movieOptions(){
-  return {spin:$('spin').checked,yaw:+$('yaw').value,tilt:+$('tilt').value,title:$('movieTitle').value.trim(),caption:config.note,filter:filterText()};
+  return {flat:!raisedSlices(),sliceYaw:+$('sliceYaw').value,sliceTilt:+$('sliceTilt').value,spin:$('spin').checked,yaw:+$('yaw').value,tilt:+$('tilt').value,title:$('movieTitle').value.trim(),caption:config.note,filter:filterText()};
 }
 function movieFrame(p){
   position=p;
@@ -700,10 +710,11 @@ function movieFrame(p){
   svg=movie?movie(p,movieOptions()):'';
   if(svg)$('plot').innerHTML=svg;
   $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
-  $('inspect').textContent=sliceModes[mode]?(steps.length===1?'One positive category. Choose a different grouping to play more slices.':movie?'Tap a slice or label to pause there.':''):sports3D[mode]?'Drag to rotate. Dashed lines show the projected path. Faded lines show recent plays.':mode==='skyline'?'Drag to rotate. Hover over a tower to see its row and value.':mode==='heat'?'Hover over a column for its count.':steps.length===1?'One step available. Choose another time field or File order.':'';
+  $('inspect').textContent=raisedSlices()&&movie?'Drag to rotate. Tap a slice or label to pause there.':sliceModes[mode]?(steps.length===1?'One positive category. Choose a different grouping to play more slices.':movie?'Tap a slice or label to pause there.':''):sports3D[mode]?'Drag to rotate. Dashed lines show the projected path. Faded lines show recent plays.':mode==='skyline'?'Drag to rotate. Hover over a tower to see its row and value.':mode==='heat'?'Hover over a column for its count.':steps.length===1?'One step available. Choose another time field or File order.':'';
 }
 $('plot').addEventListener('click',e=>{
   if(!sliceModes[mode]||!movie||recording)return;
+  if(rotatedSlice){rotatedSlice=false;return}
   const item=e.target.closest('[data-slice]');
   if(item){pauseRows();movieFrame(Number(item.dataset.slice))}
 });
@@ -711,8 +722,13 @@ $('sliceBy').onchange=()=>{config.names=new Map();pauseRows();prepareMovie();pai
 for(const id of ['sliceValue','sliceCalc','heightKey','mx','my','endX','endY','rallyKey','verdict','surface','coords','aggregate','rank','racer']){
   $(id).onchange=()=>{pauseRows();prepareMovie();paintFrame()};
 }
-let drag=null;
+let drag=null,rotatedSlice=false;
 $('plot').onpointerdown=e=>{
+  rotatedSlice=false;
+  if(raisedSlices()&&movie&&!recording){
+    drag={x:e.clientX,angle:+$('sliceYaw').value,id:e.pointerId,slice:true};
+    return;
+  }
   if((mode!=='skyline'&&!sports3D[mode])||!movie||recording)return;
   const angle=+$('yaw').value+($('spin').checked?(sports3D[mode]?spinOffset(position,sports3D[mode]):position*.20*180/Math.PI):0);
   drag={x:e.clientX,angle,id:e.pointerId};
@@ -722,12 +738,22 @@ $('plot').onpointerdown=e=>{
 };
 function rotate(e){
   if(!drag||drag.id!==e.pointerId)return;
+  if(drag.slice){
+    if(!raisedSlices()||!movie||recording)return;
+    if(!rotatedSlice){
+      if(Math.abs(e.clientX-drag.x)<5)return;
+      rotatedSlice=true;pauseRows();$('plot').setPointerCapture(e.pointerId);
+    }
+    $('sliceYaw').value=Math.round(((drag.angle-(e.clientX-drag.x)*.55+180)%360+360)%360-180);
+    movieFrame(position);
+    return;
+  }
   $('yaw').value=((drag.angle+(e.clientX-drag.x)*.45+180)%360+360)%360-180;
   movieFrame(position);
 }
 $('plot').onpointermove=rotate;
 $('plot').onpointerup=$('plot').onpointercancel=$('plot').onlostpointercapture=()=>{drag=null};
-for(const id of ['yaw','tilt','movieTitle','spin'])$(id).oninput=()=>{pauseRows();movieFrame(position)};
+for(const id of ['yaw','tilt','movieTitle','spin','sliceYaw','sliceTilt'])$(id).oninput=()=>{pauseRows();movieFrame(position)};
 function stepDuration(){
   return (+$('pace').value||1500)*(sports3D[mode]?sports3D[mode].gap/1500:1);
 }

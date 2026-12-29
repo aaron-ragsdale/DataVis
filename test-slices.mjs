@@ -21,3 +21,18 @@ for(const kind of ['pie','donut']){
   assert.equal(many.steps.reduce((a,b)=>a+b.n,0),12);
 }
 console.log('Slice proportions, transitions, escaping, grouping and invalid values passed');
+for(const kind of ['pie','donut']){
+  const {render}=buildSlices(rows,{kind,category:'team',value:'score'});
+  assert.match(render(0),/data-projection="3d"/);
+  assert.notEqual(render(0),render(0,{sliceYaw:45}));
+  assert.notEqual(render(0),render(0,{sliceTilt:55}));
+  assert.doesNotMatch(render(0,{flat:true}),/data-projection/);
+  for(const sliceYaw of [-180,-90,0,90,180]){
+    for(const p of [0,.73,.83,.95,1]){
+      const frame=render(p,{sliceYaw,sliceTilt:60});
+      assert.doesNotMatch(frame,/NaN|undefined|Infinity|rgba\(/);
+      assert.match(frame,/A · 9 · 75%/);
+    }
+  }
+}
+console.log('Projected slices, camera extremes and flat view passed');
