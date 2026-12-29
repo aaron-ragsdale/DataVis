@@ -199,3 +199,11 @@ footer{padding:16px 0 28px;font-size:12px}
 #workspace[data-motion=skyline] #plot{cursor:grab;touch-action:none}
 #workspace[data-motion=skyline] #plot:active{cursor:grabbing}
 #mapExample{background:#fff3c4;margin-bottom:12px}
+
+.labelEditor{padding:10px 12px;margin:8px 0 14px;background:#f5f2ff;border:1px solid #dcd3fa;border-radius:13px;color:#39297b}
+.labelEditor summary{cursor:pointer;font-size:15px;font-weight:750}
+.labelEditor p{font-size:13px;line-height:1.4;margin:10px 0}
+.labelEditor label{overflow-wrap:anywhere}
+.labelEditor label:has(input[type=checkbox]){display:flex;align-items:center;justify-content:space-between;margin:12px 0}
+.labelEditor input[type=checkbox]{width:19px;height:19px;accent-color:#6142ce}
+.aliasList{max-height:275px;overflow:auto;padding:0 5px}

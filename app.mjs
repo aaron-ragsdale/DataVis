@@ -1,7 +1,7 @@
 import {skyline} from './skyline.mjs?v=13';
-import {templates as baseTemplates,buildMovie} from './motion.mjs?v=11';
+import {templates as baseTemplates,buildMovie} from './motion.mjs?v=14';
 import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=11';
-import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=11';
+import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=14';
 import {sample,parse} from './data.mjs?v=6';
 import {setupCode} from './code.mjs?v=13';
 const templates={...baseTemplates,skyline:'3D skyline'};
@@ -40,7 +40,7 @@ function setGoal(id){
   frameKey=null;
   active=id;
   const palette=config?.palette||'Play';
-  config={...plan.mappings,palette,agg:'count',bins:16,flip:false,units:'normalized',title:'',note:'',xlabel:'',ylabel:''};
+  config={names:new Map(),...plan.mappings,palette,agg:'count',bins:16,flip:false,units:'normalized',title:'',note:'',xlabel:'',ylabel:''};
   const n=plan.numbers,cols=Object.keys(rows[0]);
   for(const [i,key] of ['start','end','open','close','low','high','target'].entries())config[key]??=cols.find(c=>c.toLowerCase()===key)||n[i%n.length];
   if(plan.x&&plan.y&&rows.some(r=>+r[plan.x]>1||+r[plan.y]>1))config.units='percent';
@@ -62,7 +62,7 @@ function choose(kind){
   const find=(re,alt)=>cols.find(c=>re.test(c))||alt;
   const prior=config.kind;
   config.kind=kind;
-  if(prior!==kind){config.title='';config.note='';config.xlabel='';config.ylabel=''}
+  if(prior!==kind){config.legend=config.direct=undefined;config.labelField='';config.names=new Map();config.title='';config.note='';config.xlabel='';config.ylabel=''}
   if(['line','area'].includes(kind)&&active==='progress'){
     config.x=plan.time||plan.numbers[0];config.y=plan.measure;config.average=true;
   }else config.average=false;
@@ -293,6 +293,58 @@ function titleFor(c){
   if(c.kind==='box')return c.value+' by '+c.category;
   return kinds[c.kind];
 }
+function labelEditor(spec){
+  const panel=$(mode?'movieLabels':'chartLabels');
+  panel.hidden=!spec;
+  if(!spec)return;
+  const {names,legend,inline,points}=spec;
+  const signature=JSON.stringify([mode,config.kind,spec,config.group,config.category,config.reachMetric]);
+  if(panel.dataset.signature===signature&&panel.aliases===config.names)return;
+  panel.dataset.signature=signature;
+  panel.aliases=config.names;
+  panel.replaceChildren();
+  const summary=document.createElement('summary');
+  summary.textContent=mode?'Edit labels':'Labels & legend';
+  panel.append(summary);
+  const repaint=()=>mode?movieFrame(position):paintFrame();
+  function field(name,input){
+    const row=document.createElement('label');
+    row.append(name,input);panel.append(row);
+  }
+  function toggle(name,key,initial){
+    const box=document.createElement('input');
+    box.type='checkbox';box.checked=config[key]??initial;
+    box.onchange=()=>{config[key]=box.checked;repaint()};
+    field(name,box);
+  }
+  if(legend!=null)toggle('Show legend','legend',legend);
+  if(inline)toggle('Label on chart','direct',config.kind==='treemap');
+  if(points){
+    const select=document.createElement('select');
+    select.add(new Option('Series or result',''));
+    for(const name of Object.keys(rows[0]))select.add(new Option(name,name));
+    select.value=config.labelField||'';
+    select.onchange=()=>{
+      config.labelField=select.value;config.direct=true;
+      panel.dataset.signature='';repaint();
+    };
+    field('Label points with',select);
+  }
+  const help=document.createElement('p');
+  help.textContent='Rename for display only. Clear to reset.'+(inline?' Crowded labels may be skipped.':'');
+  panel.append(help);
+  const list=document.createElement('div');list.className='aliasList';panel.append(list);
+  for(const name of names){
+    const row=document.createElement('label'),input=document.createElement('input');
+    input.placeholder=name;input.value=config.names.get(name)||'';input.maxLength=32;
+    input.oninput=()=>{
+      const value=input.value.trim();
+      if(value)config.names.set(name,value);else config.names.delete(name);
+      repaint();
+    };
+    row.append(name,input);list.append(row);
+  }
+}
 function renderView(frame){
   const c={...config,storyColors:active==='story'?storyColors:null,title:titleFor(config),filterNote:[summary,filterText()].filter(Boolean).join(' · ')};
   if(active==='story'&&$('scope').value==='total'&&steps.length){
@@ -306,7 +358,10 @@ function renderView(frame){
   if(active==='story'&&c.kind==='reach'&&data.length&&!data.some(r=>['hit_green','miss_green'].includes(r.outcome))){
     throw Error('No green targets in this step. The target map shows green hits and misses only.');
   }
-  return renderSVG(data,c);
+  let spec;
+  const output=renderSVG(data,{...c,onLabels:value=>{spec=value}});
+  labelEditor(spec);
+  return output;
 }
 const hint='Tap a part of the chart to see its numbers.';
 function draw(){
@@ -375,6 +430,7 @@ function recalculate(){
 let mode='',movie=null,animation=null,position=0;
 function selectMode(next,reset=false){
   pauseRows();
+  if(mode!==next)config.names=new Map();
   mode=next;
   position=0;
   frameKey=reset?null:'switch';
@@ -426,6 +482,7 @@ $('mapExample').onclick=()=>{
 };
 function prepareMovie(){
   movie=null;
+  if(mode)labelEditor(null);
   if(active==='story'){
     const total=mode&&$('aggregate').value==='sum';
     options('watch',choices.map((c,i)=>[String(i),total&&!c.unit?c.label.replace(/^Mean /,'Total '):c.label]),$('watch').value);
@@ -450,7 +507,7 @@ function prepareMovie(){
   try{
     if(spatial&&(!x||!y||x===y))throw Error('Choose two different numeric coordinates.');
     if(spatial&&source==='Playmakers'&&x==='year'&&y==='assists')throw Error('Playmakers has assists by year but no court locations. Choose a table with X and Y positions.');
-    movie=sky?skyline(filtered,$('heightKey').value):buildMovie(steps,{kind:mode,total:$('scope').value==='total',measure,group:$('racer').value,
+    movie=sky?skyline(filtered,$('heightKey').value):buildMovie(steps,{names:config.names,onNames:names=>labelEditor({names}),kind:mode,total:$('scope').value==='total',measure,group:$('racer').value,
       sum:!$('aggregate').disabled&&$('aggregate').value==='sum',low:$('rank').value==='low',
       order:$('orderBy').value?'By '+$('orderBy').value+' · Equal steps':'',
       x,y,result:$('verdict').value,sport:$('surface').value,units:$('coords').value});
@@ -614,7 +671,7 @@ function paintFrame(){
   }
   pinned=false;svg='';$('inspect').textContent=hint;
   try{svg=renderView(frame);$('plot').innerHTML=svg}
-  catch(e){$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
+  catch(e){labelEditor(null);$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
   $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
 }
 $('orderBy').onchange=()=>{
@@ -669,7 +726,7 @@ function snapshot(){
 }
 function exportChart(item,format){
   const name=item.title.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,70)||'chart';
-  const height=item.svg.includes('viewBox="0 0 840 600"')?1200:1104;
+  const height=2*Number(item.svg.match(/viewBox="0 0 840 (\d+)"/)?.[1]||552);
   const blob=new Blob([item.svg.replace('<svg ','<svg width="1680" height="'+height+'" ')],{type:'image/svg+xml'});
   if(format==='svg')return download(name+'.svg',blob);
   const img=new Image(),url=URL.createObjectURL(blob);

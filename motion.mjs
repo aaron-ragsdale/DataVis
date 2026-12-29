@@ -1,4 +1,4 @@
-import {escapeXML as E,surface} from './charts.mjs?v=11';
+import {escapeXML as E,surface} from './charts.mjs?v=14';
 const colors=['#6442cf','#058577','#db4775','#177dce','#b76b09','#9641a5','#477235','#ae4831'];
 const ink='#27204a',muted='#625c80',purple=colors[0];
 const f=n=>Number(n.toFixed(2)),mix=(a,b,t)=>a+(b-a)*t;
@@ -59,6 +59,9 @@ export function buildMovie(steps,opt){
   if(hi===lo)hi=lo+1;
   const value=v=>fmt(v)+unit;
   const series=[...ids].slice(0,8);
+  const alias=name=>opt.names?.get(name)||name;
+  if(race)opt.onNames?.(kind==='lines'?series.map(([name])=>name):[...new Set(frames.flatMap(f=>f.top.map(v=>v.name)))]);
+  if(kind==='shots')opt.onNames?.(['Hit','Miss','Other']);
   function bars(a,b,t){
     const X=v=>200+510*(v-lo)/(hi-lo),zero=X(0);
     let s=path([[zero,114],[zero,503]],'#cec8e3');
@@ -71,8 +74,8 @@ export function buildMovie(steps,opt){
       const rank=mix(Math.min(left?.rank??8,8),Math.min(right?.rank??8,8),t);
       const v=mix((left||right).value,(right||left).value,t),y=145+gap*rank;
       const x=X(v);
-      s+='<g opacity="'+opacity+'"><title>'+E(name+' · '+value(v))+'</title>'+
-        txt(29,y+6,(t<.5?left||right:right||left).rank+1,16,muted)+dot(65,y,6,d.color)+txt(82,y+6,clip(name,11),17)+
+      s+='<g opacity="'+opacity+'"><title>'+E(alias(name)+' · '+value(v))+'</title>'+
+        txt(29,y+6,(t<.5?left||right:right||left).rank+1,16,muted)+dot(65,y,6,d.color)+txt(82,y+6,clip(alias(name),11),17)+
         box(Math.min(zero,x),y-gap*.32,Math.max(2,Math.abs(x-zero)),gap*.64,d.color,9)+
         txt(Math.max(x,zero)+10,y+7,value(v),19,ink,750)+'</g>';
     }
@@ -106,7 +109,7 @@ export function buildMovie(steps,opt){
     let prev=96;
     ends.forEach(({x,y,name,v,color},j)=>{
       const yy=prev=Math.min(478-(ends.length-1-j)*40,Math.max(prev+40,y));
-      s+=path([[x,y],[642,yy]],color,1)+dot(x,y,9,'white')+dot(x,y,6,color)+txt(653,yy-2,clip(name,17),16,color,750)+txt(653,yy+16,value(v),15);
+      s+=path([[x,y],[642,yy]],color,1)+dot(x,y,9,'white')+dot(x,y,6,color)+txt(653,yy-2,clip(alias(name),17),16,color,750)+txt(653,yy+16,value(v),15);
     });
     return s;
   }
@@ -125,8 +128,8 @@ export function buildMovie(steps,opt){
     }
     const p=end>begin?points[end-1]:null;
     s+='</g>'+txt(615,179,'ATTEMPTS',15,muted)+txt(615,227,end-begin,44);
-    s+=txt(615,277,'●  Hit   '+(p?.hit||0),22,'#006a51')+txt(615,317,'×  Miss   '+(p?.miss||0),22,'#c90840')+
-      txt(615,357,'Other   '+(end-begin-(p?.hit||0)-(p?.miss||0)),18,muted)+txt(615,425,'Gold ring',16)+txt(615,448,'Latest event',15,muted);
+    s+=txt(615,277,'●  '+clip(alias('Hit'),10)+'   '+(p?.hit||0),22,'#006a51')+txt(615,317,'×  '+clip(alias('Miss'),10)+'   '+(p?.miss||0),22,'#c90840')+
+      txt(615,357,''+clip(alias('Other'),10)+'   '+(end-begin-(p?.hit||0)-(p?.miss||0)),18,muted)+txt(615,425,'Gold ring',16)+txt(615,448,'Latest event',15,muted);
     if(end-begin>1200)s+=txt(615,485,'Last 1,200 shown',14,muted);
     return s;
   }

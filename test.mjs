@@ -71,3 +71,13 @@ assert.match(splitSVG,/100 ms slower/);
 const courtSVG=renderSVG(sample('Basketball'),{kind:'basketball',made:'result',x:'x',y:'y'});
 assert.match(courtSVG,/Make ·/);
 assert.match(courtSVG,/Miss ·/);
+
+const namedRows=[{round:'A',score:3,speed:8},{round:'B',score:7,speed:4}];
+const namedOptions={kind:'multiLine',category:'round',fields:['score','speed'],names:new Map([['score','Shots made']])};
+for(const legend of [false,true])for(const direct of [false,true]){
+  const svg=renderSVG(namedRows,{...namedOptions,legend,direct});
+  assert.equal((svg.match(/>Shots made<\/text>/g)||[]).length,+legend + +direct);
+}
+assert.equal(namedRows[0].score,3);
+assert.match(renderSVG(sample('Basketball'),{kind:'bar',category:'player',legend:true}),/viewBox="0 0 840 576"/);
+console.log('Independent legend and line labels, wrapped key height and original columns passed');

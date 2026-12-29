@@ -81,3 +81,9 @@ Faster or slower? compares each zone’s median to the median across all visible
 [Try the skyline](https://aaron-ragsdale.github.io/DataVis/?demo=skyline). Choose Height to map any numeric column to the first 144 filtered rows. Towers rise in file order. The build stages are presentation time, independent of recorded timestamps. The floor is zero or the lowest negative value. Gray tiles indicate missing measurements. Drag to take over rotation, or use Rotate, Tilt and Auto-rotate. For an editable version, choose 3D skyline under Code workspace and run the starter.
 
 Replay starts again after the last frame. The circular arrow restarts immediately. Switching animation templates resets playback and continues automatically if the player was running. The fictional Playmakers table has no shot coordinates. Pick the basketball sample for positional animations.
+
+### Labels and legends
+
+Open **Labels & legend** in the chart settings. Rename the displayed categories or series without changing column names or how rows are grouped. Clear a field to restore its original name. On supported charts, turn **Show legend** and **Label on chart** on independently. For a shot chart, try renaming Make and Miss, then select **player** under **Label points with**. Series labels appear once per group. Column labels appear wherever space allows. Filter to fewer rows to see more detail.
+
+Bar and line races and shot replays have **Edit labels** in animation settings. Save the chart or scene after editing to capture the labels. Switching chart types resets the label choices.
