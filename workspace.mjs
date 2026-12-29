@@ -1,4 +1,4 @@
-import {transform,csv,ref} from './prepare.mjs?v=15';
+import {transform,csv,ref,formula} from './prepare.mjs?v=15';
 import {kinds,escapeXML as E} from './charts.mjs?v=15';
 const $=id=>document.getElementById(id);
 const help={
@@ -40,10 +40,12 @@ export function guide(kind){
 
 export function setupWorkspace({current,sample,save,download}){
   let draft,history=[],page=0,original,filtered,source;
-  const size=15,dialog=$('prep');
+  const size=15;
   const cols=()=>Object.keys(draft.data[0]);
   const status=(message,error=false)=>{$('prepStatus').textContent=message;$('prepStatus').dataset.error=String(error)};
-  const run=fn=>()=>{try{fn()}catch(e){status(e.message,true)}};
+  const run=fn=>()=>{try{fn()}catch(e){
+    status(e.message,true);$('toolError').textContent=e.message;$('toolError').hidden=false;
+  }};
   const value=id=>$(id).value;
   function options(id,items,preferred=value(id)){
     const input=$(id);input.replaceChildren();
@@ -57,6 +59,12 @@ export function setupWorkspace({current,sample,save,download}){
   function tools(){
     const op=value('operation'),fit=op==='fit',summary=op==='summary';
     $('opHelp').textContent=help[op];
+    $('toolError').hidden=true;
+    $('columnTypes').hidden=!['formula','add'].includes(op);
+    $('useFormula').setAttribute('aria-pressed',String(op==='formula'));
+    $('useBlank').setAttribute('aria-pressed',String(op==='add'));
+    $('prepApply').textContent=op==='formula'?'Create calculated column':op==='add'?'Create column':'Apply to copy';
+    preview();
     $('keyBox').hidden=['formula','add','trim','dedupe'].includes(op);
     $('methodBox').hidden=!summary;
     $('yBox').hidden=!fit&&(!summary||value('prepMethod')==='count');
@@ -71,11 +79,55 @@ export function setupWorkspace({current,sample,save,download}){
     $('prepValue').value='';tools();
   };
   $('prepMethod').onchange=tools;
-  $('insertCol').onchange=()=>{
+  const equation=()=>value('expression').trim().replace(/^=/,'').replaceAll('−','-').replaceAll('×','*').replaceAll('÷','/');
+  function preview(){
+    if(!draft||value('operation')!=='formula')return;
+    const out=$('calcPreview');
+    out.dataset.error='false';
+    $('toolError').hidden=true;
+    if(!equation()){
+      out.textContent='Pick a column or try the example to preview your first three results.';
+      return;
+    }
+    try{
+      const calc=formula(equation(),cols());
+      const first=page*size;
+      const values=draft.data.slice(first,first+3).map((row,i)=>{
+        const v=calc(row);
+        return 'Row '+(first+i+1)+'    '+(v===''?'Blank · check inputs or division':Number(v.toPrecision(7)));
+      });
+      out.textContent='Preview · '+(value('prepName').trim()||'New column')+'\n'+values.join('\n');
+    }catch(e){
+      out.dataset.error='true';out.textContent=e.message;
+    }
+  }
+  function insert(token){
     const text=$('expression');
-    if(value('insertCol'))text.setRangeText(ref(value('insertCol')),text.selectionStart,text.selectionEnd,'end');
-    $('insertCol').value='';text.focus();
+    text.setRangeText(token,text.selectionStart,text.selectionEnd,'end');
+    text.focus();preview();
+  }
+  $('insertCol').onchange=()=>{
+    if(value('insertCol'))insert(ref(value('insertCol')));
+    $('insertCol').value='';
   };
+  $('mathKeys').onclick=e=>{if(e.target.tagName==='BUTTON')insert(e.target.textContent)};
+  $('expression').oninput=$('prepName').oninput=preview;
+  $('tryFormula').onclick=()=>{
+    $('expression').value=$('tryFormula').dataset.example;
+    if(!value('prepName').trim()||cols().includes(value('prepName').trim()))$('prepName').value=$('tryFormula').dataset.field;
+    preview();$('expression').focus();
+  };
+  function startColumn(type,reset){
+    if(reset){
+      $('expression').value='';$('prepName').value='';$('prepValue').value='';
+    }
+    $('operation').value=type;tools();
+    $('prepName').focus();
+    $('operation').scrollIntoView?.({block:'nearest'});
+  }
+  $('addColumn').onclick=()=>startColumn('formula',value('operation')!=='formula'||cols().includes(value('prepName').trim()));
+  $('useFormula').onclick=()=>startColumn('formula',false);
+  $('useBlank').onclick=()=>startColumn('add',false);
   function stats(){
     const fields=cols(),data=draft.data;
     $('rowStats').textContent=data.length.toLocaleString()+' rows · '+fields.length+' columns';
@@ -100,7 +152,16 @@ export function setupWorkspace({current,sample,save,download}){
     const start=page*size,end=Math.min(start+size,data.length);
     $('pageInfo').textContent='Rows '+(start+1)+'–'+end+' of '+data.length;
     $('backPage').disabled=!page;$('nextPage').disabled=page===pages-1;
-    const header=fields.map(key=>'<th title="'+E(key)+'">'+E(key)+'<small>'+columnInfo(key)+'</small></th>').join('');
+    const basketball=fields.includes('points')&&fields.includes('Success %');
+    const numeric=fields.find(k=>data.slice(0,100).some(row=>String(row[k]??'').trim()&&Number.isFinite(+row[k])));
+    const example=basketball?'[points] * [Success %] / 100':numeric?ref(numeric)+' * 2':'10 + 5';
+    const exampleButton=$('tryFormula');
+    exampleButton.textContent='Try '+example;exampleButton.dataset.example=example;
+    const base=basketball?'earned_points':numeric?'double_'+numeric:'example';
+    let field=base;
+    for(let i=2;fields.includes(field);i++)field=base+'_'+i;
+    exampleButton.dataset.field=field;
+    const header=fields.map(key=>'<th class="'+(key===draft.added?'added':'')+'" title="'+E(key)+'">'+E(key)+'<small>'+columnInfo(key)+'</small></th>').join('');
     $('sheet').innerHTML='<table><thead><tr><th>Row</th>'+header+'</tr></thead><tbody>'+data.slice(start,end).map((row,i)=>{
       const n=start+i;
       return '<tr><td><button data-remove="'+n+'" aria-label="Delete row '+(n+1)+'">×</button> '+(n+1)+'</td>'+fields.map((k,j)=>
@@ -150,7 +211,7 @@ export function setupWorkspace({current,sample,save,download}){
     draft={origin:draft.origin,data,note:'Cell updated. Existing calculations stay fixed.'};
     stats();status(draft.note);
     const heading=$('sheet').querySelectorAll('th small')[+col];
-    heading.textContent=columnInfo(key);
+    heading.textContent=columnInfo(key);preview();
   };
   $('addRow').onclick=run(()=>{
     change({data:[...draft.data,Object.fromEntries(cols().map(k=>[k,'']))],note:'Type in the last row.'},false);
@@ -159,12 +220,18 @@ export function setupWorkspace({current,sample,save,download}){
   });
   $('prepApply').onclick=run(()=>{
     const op=value('operation'),name=value('prepName').trim();
-    const result=transform(draft.data,{op,key:value('prepKey'),y:value('prepY'),name,value:value('prepValue'),expr:value('expression'),method:value('prepMethod')});
+    const result=transform(draft.data,{op,key:value('prepKey'),y:value('prepY'),name,value:value('prepValue'),expr:equation(),method:value('prepMethod')});
     if(op==='summary'&&value('prepKey')==='session'&&result.data.every(r=>Number.isFinite(+r.session))){
       result.view={kind:'line',x:'session',y:name,average:false,group:''};
     }
-    change(result);
-    if(op==='formula'||op==='add')$('prepY').value=name;
+    if(op==='formula'||op==='add'||op==='fit')result.added=name;
+    change(result,op!=='formula'&&op!=='add');
+    if(result.added){
+      $('prepY').value=name;
+      const sheet=$('sheet');sheet.scrollLeft=sheet.scrollWidth;sheet.scrollTop=0;
+      sheet.scrollIntoView?.({block:'nearest'});
+      if(op==='add')sheet.querySelector('tbody tr:first-child td:last-child input')?.focus();
+    }
   });
   $('prepNew').onclick=()=>{
     change({data:[{player:'',session:'',score:''}],origin:'Blank table',note:'Type into cells, rename headers or add more columns.'});
@@ -187,19 +254,37 @@ export function setupWorkspace({current,sample,save,download}){
     const name=value('datasetName').trim();
     if(!name)throw Error('Give the copy a name.');
     save(name,draft.data,draft.view);
-    dialog.close();draft=null;history=[];
+    draft=null;history=[];navigate(false);
   });
-  $('prepClose').onclick=()=>dialog.close();
-  $('prepare').onclick=()=>{
+  function openDraft(){
     const info=current();
     filtered=info.filtered;source=info.title;
     if(!draft||original!==info.rows){
       original=info.rows;history=[];page=0;
-      draft={data:original,origin:source,note:'Edit any cell. Undo restores earlier steps. Switching sources replaces this draft.'};
+      draft={data:original,origin:source,note:'Editing a copy. Use Save & visualize before switching datasets.'};
       $('datasetName').value=source+' copy';
-      $('operation').value='trim';$('expression').value='';$('operation').onchange();
+      $('operation').value='formula';$('expression').value='';$('operation').onchange();
     }
     $('guideType').value=info.kind;$('guideType').onchange();
-    paint();status(draft.note);dialog.showModal();
-  };
+    paint();status(draft.note);
+  }
+  const chartsTitle=document.title;
+  function route(editing){
+    $('chartsPage').hidden=editing;
+    $('prep').hidden=!editing;
+    $('prepare').hidden=editing;
+    document.title=editing?'Data workspace · DataVis':chartsTitle;
+    if(editing)openDraft();
+    globalThis.scrollTo?.(0,0);
+    $(editing?'prepTitle':'prepare').focus?.({preventScroll:true});
+  }
+  function navigate(editing){
+    const url=editing?'#data':'#charts';
+    if(globalThis.location?.hash!==url)globalThis.history?.pushState(null,'',url);
+    route(editing);
+  }
+  $('prepClose').onclick=()=>navigate(false);
+  $('prepare').onclick=()=>navigate(true);
+  globalThis.addEventListener?.('hashchange',()=>route(location.hash==='#data'));
+  return ()=>{if(globalThis.location?.hash==='#data')route(true)};
 }

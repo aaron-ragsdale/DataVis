@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 class Element {
   setAttribute(){}
+  focus(){}
   constructor(){this.style={};this.children=[];this.value='';this.dataset={}}
   append(...args){this.children.push(...args)}
   add(item){this.append(item)}
@@ -296,7 +297,8 @@ elem('keep').onclick();
 assert.match(elem('shots').innerHTML,/Bucket &amp; &lt;one&gt;/);
 console.log('Custom shot legend, direct player labels, escaping and saved SVG passed');
 
-elem('prep').showModal=()=>{};elem('prep').close=()=>{};
+globalThis.location={hash:''};
+globalThis.history={pushState:(_s,_t,hash)=>{location.hash=hash}};
 elem('prepare').onclick();
 elem('recipe').value='points';elem('startLesson').onclick();
 elem('prepApply').onclick();
@@ -323,3 +325,37 @@ elem('prepare').onclick();
 elem('recipe').value='jump';elem('startLesson').onclick();elem('prepApply').onclick();elem('prepSend').onclick();
 assert.match(elem('plot').innerHTML,/average_cm by session/);
 assert.match(elem('plot').innerHTML,/8 rows/);
+
+elem('source').onchange({target:{value:'Basketball'}});
+elem('prepare').onclick();
+assert.equal(location.hash,'#data');
+assert.equal(elem('chartsPage').hidden,true);
+assert.equal(elem('prep').hidden,false);
+elem('addColumn').onclick();
+assert.equal(elem('operation').value,'formula');
+assert.equal(elem('mathBox').hidden,false);
+elem('tryFormula').onclick();
+assert.equal(elem('prepName').value,'earned_points');
+assert.match(elem('calcPreview').textContent,/Row 1 +0/);
+elem('expression').value='=[points] × 2';
+elem('prepName').value='double_points';elem('expression').oninput();
+assert.match(elem('calcPreview').textContent,/Row 1 +6/);
+elem('prepClose').onclick();
+assert.equal(location.hash,'#charts');
+elem('prepare').onclick();
+assert.equal(elem('expression').value,'=[points] × 2');
+elem('prepApply').onclick();
+assert.match(elem('sheet').innerHTML,/class="added" title="double_points"/);
+assert.match(elem('sheet').innerHTML,/double_points row 1"[^>]+value="6"/);
+elem('addColumn').onclick();
+assert.equal(elem('expression').value,'');
+elem('useBlank').onclick();
+assert.equal(elem('operation').value,'add');
+elem('useFormula').onclick();
+elem('expression').value='[bad] + 1';elem('expression').oninput();
+assert.equal(elem('calcPreview').dataset.error,'true');
+elem('prepSend').onclick();
+assert.equal(location.hash,'#charts');
+assert.equal(elem('prep').hidden,true);
+assert.match(elem('plot').innerHTML,/Distribution of double_points/);
+console.log('Data workspace navigation, draft, column modes, preview and chart handoff passed');

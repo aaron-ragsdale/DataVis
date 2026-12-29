@@ -97,3 +97,9 @@ Open a table or sample, then choose **Data workspace**. Start with all rows, use
 Linear regression fits one predictor with an intercept on complete numeric pairs. Predictions are provided wherever X is valid. Residuals require an observed Y. The fit summary shows the equation, R² and exclusions. Calculations are snapshots and do not update when inputs change. Use Undo or calculate again with fresh names.
 
 Run node test-prepare.mjs for table operations and node test-app.mjs for guided chart flows.
+
+### Add a calculated column
+
+Open the [Data workspace](https://aaron-ragsdale.github.io/DataVis/#data) or use the button beside My data. This full-page view shares the current tab's datasets. Use Back to charts to leave a draft and reopen it with the same source. Switching datasets or refreshing replaces that draft.
+
+Choose **＋ Add column → Formula**, name your stat, then insert columns and operators or type an equation. For the Basketball sample, try `[points] * [Success %] / 100`. The preview uses the first three rows on the current page. Click **Create calculated column** to apply it to the entire table. Use **Type values** for manual entry. Click any table cell to edit it. Select **Save & visualize** to open the copy in Charts.

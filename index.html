@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=15"></head>
+<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=16"></head>
 <body>
 <header><div class="top">
 <div class="brand"><svg width="46" height="42" viewBox="0 0 46 42" aria-hidden="true"><rect x="1" y="15" width="12" height="25" rx="6" fill="#19bdce"/><rect x="17" y="2" width="12" height="38" rx="6" fill="#7950df"/><rect x="33" y="9" width="12" height="31" rx="6" fill="#fc7398"/><path d="M9 27Q23 42 37 27" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/></svg><h1>Data<span>Vis</span></h1></div>
@@ -8,7 +8,7 @@
 <label class="source">My data<select id="source" aria-label="Data source"></select></label>
 <button id="prepare">Data workspace</button>
 <button class="accent" id="upload"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 16V3M6 9L12 3L18 9M3 15V20H21V15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Open table</button><input type="file" id="file" accept=".csv,.tsv,.json" hidden></div></header>
-<main>
+<main id="chartsPage">
 <div class="chooser"><h2>What do you want to find out?</h2><span>Try a sports sample or open a CSV, TSV or JSON table.</span></div>
 <div class="tiles" id="tiles" role="group" aria-label="Questions"></div>
 <p id="error" role="alert" hidden></p>
@@ -81,20 +81,29 @@ strong { color: #08796b; }</textarea></label>
 </aside></div>
 <section id="saved" hidden><div class="bar"><h2 id="savedCount"></h2><button id="present">▶ Present story</button><button id="report" class="accent">Download all · HTML</button></div><p>Export before refreshing. Open the report to print or save as PDF.</p><div id="shots"></div></section>
 <details class="data"><summary id="caption">Data preview</summary><div id="table"></div></details>
-<dialog id="prep" aria-labelledby="prepTitle">
-<div class="prepTop"><div><h2 id="prepTitle">Data workspace</h2><p id="origin"></p></div>
-<button id="prepUndo">↶ Undo</button><button id="prepClose">Close</button></div>
+
+<dialog id="presentation" aria-label="My chart story">
+<div id="slide"></div>
+<div class="transport"><button id="prevSlide">Previous</button><span id="slideNumber"></span><button id="nextSlide">Next</button><button id="endStory">Close</button></div>
+</dialog>
+<footer>Files stay in this tab until refresh. Tables up to 10 MiB and 100,000 rows. Use tabular measurements for audio or video. Examples use invented data.</footer>
+</main>
+<main id="prep" hidden aria-labelledby="prepTitle">
+<div class="prepTop"><div><h2 id="prepTitle" tabindex="-1">Data workspace</h2><p id="origin"></p></div>
+<button id="prepSubset">Use filtered rows</button><button id="prepNew">＋ Blank table</button>
+<button id="prepClose">← Back to charts</button></div>
 <div class="prepBody">
 <section class="prepTools">
-<label>What do you want to do?
+<label>Table tools
 <select id="operation">
 <optgroup label="Clean rows">
 <option value="trim">Trim extra spaces</option><option value="complete">Remove blanks in a column</option>
 <option value="numeric">Keep numeric rows</option><option value="fill">Fill empty cells</option>
 <option value="dedupe">Remove identical rows</option><option value="keep">Keep rows matching a value</option></optgroup>
-<optgroup label="Edit columns"><option value="add">Add a column</option><option value="rename">Rename a column</option><option value="drop">Drop a column</option></optgroup>
-<optgroup label="Calculate"><option value="formula">Calculate a new stat</option><option value="summary">Summarize by group</option><option value="fit">Linear regression</option></optgroup>
+<optgroup label="Edit columns"><option value="add">Add blank or filled column</option><option value="rename">Rename a column</option><option value="drop">Drop a column</option></optgroup>
+<optgroup label="Calculate"><option value="formula">Add column with formula</option><option value="summary">Summarize by group</option><option value="fit">Linear regression</option></optgroup>
 </select></label>
+<div class="columnTypes" id="columnTypes"><button id="useFormula">ƒx Formula</button><button id="useBlank">Type values</button></div>
 <p id="opHelp"></p>
 <label id="keyBox"><span id="keyLabel">Column</span><select id="prepKey"></select></label>
 <label id="methodBox">Calculation<select id="prepMethod"><option value="mean">Average</option><option value="sum">Total</option><option value="count">Count rows</option></select></label>
@@ -102,27 +111,27 @@ strong { color: #08796b; }</textarea></label>
 <label id="nameBox">New column name<input id="prepName" maxlength="90"></label>
 <label id="valueBox">Value<input id="prepValue"></label>
 <div id="mathBox"><label>Insert column<select id="insertCol"></select></label>
-<label>Formula<textarea rows="3" id="expression" maxlength="600" placeholder="([makes] + 0.5 * [threes]) / [attempts] * 100"></textarea></label>
-<p>Use + − * / ^ and parentheses, sqrt, abs, round or log. Missing inputs and invalid results stay blank.</p></div>
+<label>Formula<textarea rows="2" id="expression" maxlength="600" placeholder="[score] + [bonus]"></textarea></label>
+<div id="mathKeys" aria-label="Insert math symbols"><button>+</button><button>-</button><button>*</button><button>/</button><button>^</button><button>(</button><button>)</button></div>
+<p>Use * to multiply and / to divide. You can also use sqrt, abs, round and log.</p>
+<button id="tryFormula"></button>
+<output id="calcPreview" aria-live="polite"></output></div>
+<p id="toolError" role="alert" hidden></p>
 <button class="accent" id="prepApply">Apply to copy</button>
 <details id="lessons"><summary>Try a walkthrough</summary>
 <label>Choose an example<select id="recipe"><option value="points">Basketball · Points per attempt</option><option value="jump">Movement · Jump height by session</option><option value="fit">Movement · Fit a trend</option></select></label>
 <p id="lesson"></p><button id="startLesson">Load practice copy</button></details>
 </section>
 <section class="prepSheet">
-<div class="prepActions"><strong id="rowStats"></strong><button id="prepSubset">Use filtered rows</button><button id="prepNew">＋ Blank table</button><button id="addRow">＋ Row</button></div>
+<div class="prepActions"><strong id="rowStats"></strong><button id="prepUndo">↶ Undo</button><button id="addRow">＋ Add row</button>
+<button class="accent" id="addColumn">＋ Add column</button></div>
 <div id="prepStatus" role="status"></div>
-<div id="sheet"></div>
+<p id="cellHint">Click a cell to edit it. Press Tab to move across the row.</p><div id="sheet"></div>
 <div class="prepActions"><span id="pageInfo"></span><button id="backPage" aria-label="Previous rows">←</button><button id="nextPage" aria-label="Next rows">→</button></div>
 <div class="guide"><label>What does this chart need?<select id="guideType"></select></label><p id="guideText"></p></div>
 </section></div>
 <div class="prepBottom"><label>Save as<input id="datasetName" maxlength="100"></label>
 <p id="destination"></p><button id="prepCsv">CSV ↓</button><button class="accent" id="prepSend">Save &amp; visualize →</button></div>
 <p class="prepFoot">Copies stay in this tab until refresh. Download a CSV to keep your work. Calculations are snapshots. Recalculate after changing inputs.</p>
-</dialog>
-<dialog id="presentation" aria-label="My chart story">
-<div id="slide"></div>
-<div class="transport"><button id="prevSlide">Previous</button><span id="slideNumber"></span><button id="nextSlide">Next</button><button id="endStory">Close</button></div>
-</dialog>
-<footer>Files stay in this tab until refresh. Tables up to 10 MiB and 100,000 rows. Use tabular measurements for audio or video. Examples use invented data.</footer>
-</main><script type="module" src="app.mjs?v=15"></script></body></html>
+</main>
+<script type="module" src="app.mjs?v=16"></script></body></html>

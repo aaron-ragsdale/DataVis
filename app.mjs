@@ -1,4 +1,4 @@
-import {setupWorkspace} from './workspace.mjs?v=15';
+import {setupWorkspace} from './workspace.mjs?v=16';
 import {skyline} from './skyline.mjs?v=13';
 import {templates as baseTemplates,buildMovie} from './motion.mjs?v=14';
 import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=11';
@@ -709,7 +709,7 @@ for(const event of ['pointerover','focusin','click'])$('plot').addEventListener(
   if(event==='click')pinned=mark&&pinned!==mark?mark:false;
   $('inspect').textContent=(pinned?'Pinned · ':'')+((pinned||mark)?.dataset.tip||hint);
 });
-$('source').onchange=e=>load(e.target.value);
+$('source').onchange=e=>{load(e.target.value);refreshWorkspace()};
 $('file').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   if(busy)return;
@@ -719,8 +719,11 @@ $('file').onchange=async e=>{
     if(file.size>10*1024*1024)throw Error('File exceeds 10 MiB.');
     const data=outcomeTable(parse(await file.text(),file.name)),id='local:'+file.name;
     if(!sets.has(id))$('source').add(new Option(file.name,id));
-    sets.set(id,data);$('source').value=id;load(id);
-  }catch(e){error(e.message)}finally{$('file').value='';busy=false;$('upload').disabled=false;$('source').disabled=false}
+    sets.set(id,data);$('source').value=id;load(id);refreshWorkspace();
+  }catch(e){
+    error(e.message);
+    if($('chartsPage').hidden){$('prepStatus').textContent=e.message;$('prepStatus').dataset.error='true'}
+  }finally{$('file').value='';busy=false;$('upload').disabled=false;$('source').disabled=false}
 };
 function snapshot(){
   return {svg,title:mode?movieOptions().title||templates[mode]:titleFor(config),source:(source.startsWith('local:')?source.slice(6):source+' sample')+(filterText()?' · '+filterText():'')};
@@ -769,7 +772,7 @@ $('prevSlide').onclick=()=>showScene(scene-1);
 $('nextSlide').onclick=()=>showScene(scene+1);
 $('endStory').onclick=()=>$('presentation').close();
 $('report').onclick=()=>download('My-charts.html',new Blob([report(saved)],{type:'text/html'}));
-setupWorkspace({
+const refreshWorkspace=setupWorkspace({
   current(){
     pauseRows();
     return {rows,filtered,kind:config.kind,title:source.replace(/^local:/,'')};
@@ -796,3 +799,5 @@ const demo=new URLSearchParams(globalThis.location?.search).get('demo');
 $('source').value=demo==='playmakers'?'Playmakers':demo==='skyline'?'Football':'Basketball';
 load($('source').value);
 if(demo==='skyline'){setGoal('story');selectMode('skyline');library();settings();draw()}
+
+refreshWorkspace();
