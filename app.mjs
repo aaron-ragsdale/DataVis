@@ -1,7 +1,8 @@
+import {setupWorkspace} from './workspace.mjs?v=15';
 import {skyline} from './skyline.mjs?v=13';
 import {templates as baseTemplates,buildMovie} from './motion.mjs?v=14';
 import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=11';
-import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=14';
+import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=15';
 import {sample,parse} from './data.mjs?v=6';
 import {setupCode} from './code.mjs?v=13';
 const templates={...baseTemplates,skyline:'3D skyline'};
@@ -768,6 +769,28 @@ $('prevSlide').onclick=()=>showScene(scene-1);
 $('nextSlide').onclick=()=>showScene(scene+1);
 $('endStory').onclick=()=>$('presentation').close();
 $('report').onclick=()=>download('My-charts.html',new Blob([report(saved)],{type:'text/html'}));
+setupWorkspace({
+  current(){
+    pauseRows();
+    return {rows,filtered,kind:config.kind,title:source.replace(/^local:/,'')};
+  },
+  sample:name=>sets.get(name),
+  download,
+  save(name,data,view){
+    let label=name;
+    for(let i=2;sets.has('local:'+label)||sets.has(label);i++)label=name+' ('+i+')';
+    const id='local:'+label;
+    sets.set(id,data);
+    $('source').add(new Option(label,id));
+    $('source').value=id;load(id);
+    if(view){
+      setGoal(view.kind==='bar'?'compare':view.kind==='line'?'progress':'results');
+      choose(view.kind);
+      Object.assign(config,view);
+      settings();draw();
+    }
+  }
+});
 setupCode(()=>filtered,download,error);
 const demo=new URLSearchParams(globalThis.location?.search).get('demo');
 $('source').value=demo==='playmakers'?'Playmakers':demo==='skyline'?'Football':'Basketball';

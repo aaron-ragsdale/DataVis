@@ -87,3 +87,13 @@ Replay starts again after the last frame. The circular arrow restarts immediatel
 Open **Labels & legend** in the chart settings. Rename the displayed categories or series without changing column names or how rows are grouped. Clear a field to restore its original name. On supported charts, turn **Show legend** and **Label on chart** on independently. For a shot chart, try renaming Make and Miss, then select **player** under **Label points with**. Series labels appear once per group. Column labels appear wherever space allows. Filter to fewer rows to see more detail.
 
 Bar and line races and shot replays have **Edit labels** in animation settings. Save the chart or scene after editing to capture the labels. Switching chart types resets the label choices.
+
+### Data workspace
+
+Open a table or sample, then choose **Data workspace**. Start with all rows, use the current chart's filtered rows, or create a blank table. Edit cells directly, add or delete rows, and use the operation menu to clean, rename, add, drop or calculate columns. Undo restores up to 15 steps with a smaller history for large tables. Switching sources replaces the draft. **Save & visualize** makes a separate table in **My data** for this tab. Download CSV before refreshing. CSV prefixes text that could trigger spreadsheet formulas with an apostrophe.
+
+**Try a walkthrough** loads practice data and fills in the first operation. The chart guide lists useful fields and cleaning tips. Formulas use square brackets, arithmetic, parentheses, powers, round, sqrt, abs and natural log. For example, to calculate effective field goal percentage from player totals, use 100 * ([field goals made] + 0.5 * [three pointers made]) / [field goals attempted]. Use consistent units. Missing inputs and invalid math leave blanks. Grouped summaries replace the working copy with one row per group, skipping blank groups and unusable measurements.
+
+Linear regression fits one predictor with an intercept on complete numeric pairs. Predictions are provided wherever X is valid. Residuals require an observed Y. The fit summary shows the equation, R² and exclusions. Calculations are snapshots and do not update when inputs change. Use Undo or calculate again with fresh names.
+
+Run node test-prepare.mjs for table operations and node test-app.mjs for guided chart flows.

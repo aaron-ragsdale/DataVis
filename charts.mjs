@@ -81,7 +81,7 @@ export function stats(values){
 }
 export const metrics={mean:'Mean',median:'Median',sd:'Sample SD',min:'Minimum',max:'Maximum',sum:'Sum',count:'Nonempty',missing:'Missing',unique:'Unique',rows:'Rows',columns:'Columns'};
 const metricLabel=x=>x==null?'—':Number.isInteger(x)?x.toLocaleString('en-US'):Number(x.toPrecision(7)).toLocaleString('en-US',{maximumSignificantDigits:7});
-function paired(rows,a,b){
+export function paired(rows,a,b){
   let n=0,mx=0,my=0,xx=0,yy=0,xy=0;
   for(const r of rows){
     if(!finite(r[a])||!finite(r[b]))continue;
