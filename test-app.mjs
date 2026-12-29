@@ -440,3 +440,37 @@ elem('mapExample').onclick();
 assert.equal(elem('source').value,'Tennis');
 assert.match(elem('plot').innerHTML,/3D tennis rallies/);
 console.log('Sports templates, replay, dragging, sample switching, upload preservation and single-pass playback passed');
+
+elem('source').onchange({target:{value:'Football'}});
+clickGoal('story');
+for(const template of ['pie','donut']){
+  selectTemplate(template);
+  assert.equal(elem('sliceBy').value,'play_type');
+  assert.match(elem('plot').innerHTML,/Pass · 144 · 40%/);
+  assert.equal(elem('position').max,4);
+  elem('pace').value='1500';
+  elem('playRows').onclick();
+  pending(performance.now()+500);
+  assert.match(elem('plot').innerHTML,/Slice 1 of 4/);
+  pending(performance.now()+1650);
+  assert.match(elem('plot').innerHTML,/Slice 2 of 4/);
+  elem('playRows').onclick();
+  elem('next').onclick();
+  assert.match(elem('plot').innerHTML,/Slice 3 of 4/);
+  elem('restartMovie').onclick();finish();
+  assert.match(elem('plot').innerHTML,/Slice 4 of 4/);
+  elem('playRows').onclick();finish();
+}
+clickGoal('results');
+elem('library').onclick({target:{closest:()=>({dataset:{kind:'donut'}})}});
+elem('addFilter').onclick();
+const filterRow=elem('filters').children.at(-1);
+filterRow.children[2].value='Pass';filterRow.children[2].oninput();
+elem('settings').children.find(el=>el.textContent==='▶ Animate slices').onclick();
+assert.equal(elem('workspace').dataset.motion,'donut');
+assert.match(elem('plot').innerHTML,/play_type is Pass/);
+assert.equal(elem('position').max,1);
+assert.equal(elem('playRows').disabled,true);
+elem('clear').onclick();
+assert.equal(elem('playRows').disabled,false);
+console.log('Animated pie and donut timing, replay, step controls, static handoff and filters passed');

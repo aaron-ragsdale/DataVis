@@ -287,3 +287,4 @@ footer{padding:16px 0 28px;font-size:12px}
 #workspace[data-flight=true] #plot{cursor:grab;touch-action:none}
 #workspace[data-flight=true] #plot:active{cursor:grabbing}
 #flightHelp{font-size:13px;color:#514676;background:#f3f0ff;padding:10px;border-radius:10px}
+#workspace[data-slices=true] .storyOptions{display:none}

@@ -129,3 +129,9 @@ Open Animations, select a template and press Play. These adaptations of the supp
 Select the columns in Animation settings. X runs across the short dimension, Y runs down the long dimension from the top baseline or end line. Built-in samples automatically swap their landscape coordinates. Uploads default to 0–1 or 0–100. Select native units for physical measurements. Missing or out-of-range coordinates are skipped. A missing hit or filtered gap breaks the tennis path. With no rally ID, contiguous hits within a match and set are treated as one rally.
 
 At 1×, shots launch every 180 ms, throws every 350 ms and tennis balls travel between hits in 700 ms. Green and red show known outcomes, gold indicates no classification, and tennis colors alternate. Dashed paths lead the ball and faint trails retain up to 36 prior launches. Use filters to narrow longer tables to the first 200 shots, 150 throws or 200 tennis flights. Run node test-flights.mjs and node test-app.mjs to check motion and controls.
+
+### Animated pie and donut charts
+
+Choose [Animated pie](https://aaron-ragsdale.github.io/DataVis/?demo=pie) or [Animated donut](https://aaron-ragsdale.github.io/DataVis/?demo=donut) under Animations. You can also choose **Animate slices** on a regular pie or donut to keep its fields, filters and labels. Set the category, choose count, sum or average, and use the speed selector for time per slice. Each step highlights one category and shows its value and percentage. Tap a slice or legend entry to pause there.
+
+Shares are computed from the displayed measure. For averages, the denominator is the sum of category averages. Zero categories are omitted, and more than eight categories are shown as the seven largest plus a combined remainder. Use nonnegative values and at least two positive categories for playback. Run node test-slices.mjs and node test-app.mjs for animation checks.
