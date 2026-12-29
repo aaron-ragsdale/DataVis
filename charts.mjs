@@ -132,11 +132,13 @@ export function renderSVG(rows,options={}){
   if(!Object.hasOwn(kinds,k))throw Error('Unknown chart type');
   const sport=sportOf(k),court=['Tennis','Basketball','Football','Soccer'].includes(sport),colors=Object.hasOwn(palettes,o.palette)?palettes[o.palette]:palettes.Lagoon;
   const bins=Math.min(50,Math.max(3,Math.round(+o.bins||14)));
-  const categories=[...new Set(rows.map(r=>String(r[o.group]??'')))];
+  const categories=o.storyColors||[...new Set(rows.map(r=>String(r[o.group]??'')))];
   const index=new Map(categories.map((v,i)=>[v,i]));
   let s='',used=rows.length,notes=[],legend=false;
   const text=(x,y,t,size=14,anchor='middle',fill='#465d66')=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="${fill}">${E(t)}</text>`;
   const tip=(t,shape)=>`<g tabindex="0" role="img" aria-label="${E(t)}" data-tip="${E(t)}"><title>${E(t)}</title>${shape}</g>`;
+  const mark=(row,label,shape)=>o.latest?
+    '<g '+(o.latest.has(row)?'class="newMark"':'opacity=".25"')+'>'+tip(label,shape)+'</g>':tip(label,shape);
   const color=r=>o.group?colors[index.get(String(r[o.group]??''))%colors.length]:colors[0];
   const rect=(x,y,w,h,c,rx=3)=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" rx="${rx}" fill="${c}"/>`;
   const line=(x,y,a,b,c='#dae5e6',sw=1)=>`<path d="M${x} ${y}L${a} ${b}" stroke="${c}" stroke-width="${sw}"/>`;
@@ -185,6 +187,7 @@ export function renderSVG(rows,options={}){
     const colors=relative?['#007962','#98e3cb','#e8e7f5','#bdbbfd','#3437ad']:speed?['#087d83','#6ad5c6','#ffe5a0','#ffac7b','#bd4063']:rate?['#bd4063','#ffac7b','#ffe5a0','#6ad5c6','#087d83']:['#ede9ff','#cdc0ff','#9f84f1','#7250cc','#432488'];
     const labels=relative?['100+ faster','1–99 faster','Same','1–99 slower','100+ slower']:speed?['<500','500–649','650–799','800–949','950+ ms']:rate?['<20%','20–39%','40–59%','60–79%','80–100%']:['0','','','','Max '+(peak===1&&!all[mode]?0:peak)];
     const w=672/cols,h=378/down;
+    if(o.latest&&mode==='targets')notes.push('Faded = earlier steps');
     s+=text(84,25,all.hits+' hits   ·   '+all.misses+' misses   ·   '+all.times.length+' timed hits',15,'start','#483887');
     s+=text(756,25,(relative||mode==='targets'?'Median   ':'Overall   ')+show(all[metric]),16,'end','#30215e');
     if(mode==='targets'){
@@ -192,7 +195,7 @@ export function renderSVG(rows,options={}){
         const ms=finite(r.reaction_ms)&&+r.reaction_ms>0?+r.reaction_ms:null;
         const miss=r.outcome==='miss_green';
         const color=miss?'#d40938':ms==null?'#59637d':ms<all.median?'#007962':'#3437ad';
-        return {x:84+.7*r.target_x,y:41+.7*r.target_y,miss,color,
+        return {row:r,x:84+.7*r.target_x,y:41+.7*r.target_y,miss,color,
           tag:miss?'Miss':ms==null?'Hit':Math.round(ms)+'',
           info:['Target '+(r.event??i+1),miss?'Miss':ms==null?'Hit without time':ms+' ms',r.hand,r.target_x+', '+r.target_y].filter(Boolean).join(' · ')};
       });
@@ -231,7 +234,7 @@ export function renderSVG(rows,options={}){
             break;
           }
         }
-        marks+=tip(info,symbol(x,y,miss,color,9));
+        marks+=mark(p.row,info,symbol(x,y,miss,color,9));
       }
       s+=leaders+tags+marks;
       for(const [x,c,t,m] of [[114,'#007962','Faster than median'],[357,'#3437ad','At median or slower'],[624,'#d40938','Miss',true]])
@@ -510,8 +513,9 @@ export function renderSVG(rows,options={}){
       const shots=k==='basketball'&&o.made;
       legend=!shots&&!!o.group&&!connected;
       if(shots)key+=symbol(328,466,false,'#007962',7)+text(345,471,'Make',15,'start')+symbol(451,466,true,'#d40938',7)+text(468,471,'Miss',15,'start');
-      if(data.length>3000)notes.push('First 3,000 markers');
-      for(const r of data.slice(0,3000)){
+      if(o.latest)notes.push('Faded = earlier steps');
+      if(data.length>3000)notes.push(o.latest?'Last 3,000 markers':'First 3,000 markers');
+      for(const r of (o.latest?data.slice(-3000):data.slice(0,3000))){
         const radius=k==='bubble'?3+19*Math.sqrt(Math.abs(+r[o.value])/max):connected?3:5;
         const label=[o.group&&r[o.group],(o.xlabel||o.x)+' '+(o.tickLabels?.[r[o.x]-1]??r[o.x]),(o.ylabel||o.y)+' '+r[o.y],k==='bubble'&&o.value+' '+r[o.value]].filter(Boolean).join(' · ');
         if(shots){
@@ -519,13 +523,13 @@ export function renderSVG(rows,options={}){
           const miss=/^(miss|missed|false|0|no)$/.test(result);
           const made=/^(made|make|true|1|yes)$/.test(result);
           if(miss||made){
-            s+=tip((miss?'Miss':'Make')+' · '+label,symbol(X(+r[o.x]),Y(+r[o.y]),miss,miss?'#d40938':'#007962',6));
+            s+=mark(r,(miss?'Miss':'Make')+' · '+label,symbol(X(+r[o.x]),Y(+r[o.y]),miss,miss?'#d40938':'#007962',6));
             continue;
           }
-          s+=tip('Unknown result · '+label,symbol(X(+r[o.x]),Y(+r[o.y]),false,'#717783',5));
+          s+=mark(r,'Unknown result · '+label,symbol(X(+r[o.x]),Y(+r[o.y]),false,'#717783',5));
           continue;
         }
-        s+=tip(label,`<circle cx="${X(+r[o.x])}" cy="${Y(+r[o.y])}" r="${radius}" fill="${connected?colors[0]:color(r)}" stroke="white" stroke-width="1.3" opacity=".9"/>`);
+        s+=mark(r,label,`<circle cx="${X(+r[o.x])}" cy="${Y(+r[o.y])}" r="${radius}" fill="${connected?colors[0]:color(r)}" stroke="white" stroke-width="1.3" opacity=".9"/>`);
       }
     }
     s+='</g>'+key;

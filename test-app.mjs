@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 class Element {
   setAttribute(){}
-  constructor(){this.children=[];this.value='';this.dataset={}}
+  constructor(){this.style={};this.children=[];this.value='';this.dataset={}}
   append(...args){this.children.push(...args)}
   add(item){this.append(item)}
   replaceChildren(){this.children=[]}
@@ -119,7 +119,7 @@ elem('position').oninput();
 elem('sceneCaption').value='First <three>';
 elem('sceneCaption').oninput();
 assert.match(elem('plot').innerHTML,/First &lt;three&gt;/);
-assert.match(elem('plot').innerHTML,/3 of \d+ rows/);
+assert.match(elem('plot').innerHTML,/Only Session 3 · 60 rows/);
 elem('keep').onclick();
 elem('position').value=5;
 elem('position').oninput();
@@ -132,7 +132,41 @@ while(!elem('nextSlide').disabled)elem('nextSlide').onclick();
 assert.match(elem('slide').innerHTML,/Five shots/);
 elem('prevSlide').onclick();
 assert.match(elem('slide').innerHTML,/First &lt;three&gt;/);
-assert.match(elem('slide').innerHTML,/3 of \d+ rows/);
+assert.match(elem('slide').innerHTML,/Only Session 3 · 60 rows/);
 clickGoal('results');
 assert.equal(elem('player').hidden,true);
 console.log('Consistency charts, playback, captions and saved story navigation passed');
+
+import {axes,timeline,measures,series,describe,trace} from './timeline.mjs';
+const events=[{session:10,score:9},{session:2,score:1},{session:2,score:5}];
+const timelineSteps=timeline(events,'session');
+assert.deepEqual(timelineSteps.map(s=>s.name),['Session 2','Session 10']);
+const tracked=measures(events,['score'],'session')[0];
+assert.deepEqual(series(timelineSteps,tracked,false),[3,9]);
+assert.deepEqual(series(timelineSteps,tracked,true),[3,5]);
+assert.equal(describe([40,65],1,'%').change,'+25 percentage points');
+assert.equal(describe([null,300],1,' ms').change,'No comparison');
+assert.deepEqual(axes([{duration_s:4,reaction_ms:350},{duration_s:2,reaction_ms:300}]),[]);
+assert.deepEqual(axes([{time:'09:00'},{time:'10:00'}]),['time']);
+assert.deepEqual(axes([{time:'09:00'},{time:''}]),[]);
+assert.equal(timeline([{date:'2026-01-05'},{date:'2026-01-02'}],'date')[0].name,'2026-01-02');
+assert.ok(!trace([0,null,25],'%').svg.includes('NaN'));
+elem('source').onchange({target:{value:'Basketball'}});
+clickGoal('story');
+assert.equal(elem('moment').textContent,'Session 1');
+assert.equal(elem('rowCount').textContent,'1 of 6');
+elem('next').onclick();
+assert.match(elem('difference').textContent,/vs Session 1/);
+elem('scope').value='total';elem('scope').onchange();
+assert.match(elem('plot').innerHTML,/Through Session 2 · 120 rows/);
+assert.equal(elem('plot').innerHTML.match(/class="newMark"/g).length,60);
+elem('previous').onclick();
+assert.equal(elem('moment').textContent,'Session 1');
+elem('source').onchange({target:{value:'Football'}});
+clickGoal('story');
+assert.match(elem('orderHint').textContent,/File order only/);
+assert.equal(elem('moment').textContent,'Row 1');
+elem('source').onchange({target:{value:'Movement'}});
+clickGoal('story');
+assert.match(elem('plot').innerHTML,/jump_height_cm summary/);
+console.log('Session order, cumulative views, rate changes, date parsing, missing values and file fallback passed');

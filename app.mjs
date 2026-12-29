@@ -1,4 +1,5 @@
-import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=6';
+import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=1';
+import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=10';
 import {sample,parse} from './data.mjs?v=6';
 import {setupCode} from './code.mjs';
 const $=id=>document.getElementById(id);
@@ -36,7 +37,8 @@ function setGoal(id){
   if(id==='compare'&&plan.measure)config.agg='mean';
   if(id==='progress')config.category=plan.time||plan.group;
   if(id==='story'&&plan.lists.story.includes('reach'))config.reachMetric='targets';
-  tiles();choose(plan.lists[id][0]);
+  tiles();
+  choose(id==='story'&&!plan.x&&plan.measure?'cards':plan.lists[id][0]);
 }
 function error(s=''){$('error').hidden=!s;$('error').textContent=s}
 function download(name,blob){
@@ -85,7 +87,7 @@ function library(){
   const choice=id=>'<button data-kind="'+id+'" aria-pressed="'+(config.kind===id)+'">'+icon(id)+'<span>'+kinds[id]+'</span></button>';
   $('auto').setAttribute('aria-pressed',String(!showAll));
   $('all').setAttribute('aria-pressed',String(showAll));
-  $('why').textContent=showAll?'Browse all '+Object.keys(kinds).length+' views.':({results:'See totals, averages and consistency.',compare:'Choose a group and a measurement.',progress:'Track changes across sessions.',location:'Check the X and Y units.',story:'Play rows in file order. Pause, add a caption and save a scene to My charts.'})[active];
+  $('why').textContent=showAll?'Browse all '+Object.keys(kinds).length+' views.':({results:'See totals, averages and consistency.',compare:'Choose a group and a measurement.',progress:'Track changes across sessions.',location:'Check the X and Y units.',story:'Pick an order and a measure. Purple shows your progress. Gray shows what comes next.'})[active];
   $('library').innerHTML=showAll?Object.entries(catalog).map(([sport,types])=>'<details '+(sport===sportOf(config.kind)?'open':'')+'><summary>'+sport+'</summary><div class="choices">'+Object.keys(types).map(choice).join('')+'</div></details>').join(''):'<div class="choices">'+plan.lists[active].map(choice).join('')+'</div>';
   $('badge').textContent=kinds[config.kind];
 }
@@ -281,11 +283,17 @@ function titleFor(c){
   return kinds[c.kind];
 }
 function renderView(frame){
-  const c={...config,title:titleFor(config),filterNote:[active==='story'?$('rowCount').textContent:'',filterText()].filter(Boolean).join(' · ')};
+  const c={...config,storyColors:active==='story'?storyColors:null,title:titleFor(config),filterNote:[summary,filterText()].filter(Boolean).join(' · ')};
+  if(active==='story'&&$('scope').value==='total'&&steps.length){
+    c.latest=new Set(steps[+$('position').value-1].rows);
+  }
   let data=frame;
   if(c.average&&['line','area'].includes(c.kind)){
     if(c.x===c.y)throw Error('Choose different time and measurement columns.');
     const agg=bySession(frame,c.x,c.y);data=agg.data;c.tickLabels=agg.labels;c.originalCount=frame.length;
+  }
+  if(active==='story'&&c.kind==='reach'&&data.length&&!data.some(r=>['hit_green','miss_green'].includes(r.outcome))){
+    throw Error('No green targets in this step. The target map shows green hits and misses only.');
   }
   return renderSVG(data,c);
 }
@@ -299,44 +307,117 @@ function draw(){
   const cols=Object.keys(rows[0]);
   $('table').innerHTML='<table><thead><tr>'+cols.map(c=>'<th>'+E(c)+'</th>').join('')+'</tr></thead><tbody>'+filtered.slice(0,25).map(r=>'<tr>'+cols.map(c=>'<td>'+E(r[c])+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
   pauseRows();
-  const story=active==='story',slider=$('position');
+  const story=active==='story';
   $('player').hidden=!story;
   $('keep').textContent=story?'＋ Save scene':'＋ Add to my charts';
   $('sceneCaption').value=config.note;
-  slider.max=Math.max(1,filtered.length);
-  const key=JSON.stringify([source,config.kind,rules,filtered.length]);
-  if(!story||frameKey!==key)slider.value=slider.max;
+  const key=JSON.stringify([source,rules,filtered.length]);
+  if(story)storyColors=[...new Set(filtered.map(r=>String(r[config.group]??'')))];
+  if(story&&frameKey!==key){
+    const keys=axes(filtered);
+    const prior=frameKey&&$('orderBy').value;
+    const selected=prior!=null&&(!prior||keys.includes(prior))?prior:keys[0]||'';
+    options('orderBy',[...keys.map(k=>[k,k.replaceAll('_',' ')]),['','File order']],selected);
+    if(!frameKey||selected!==prior)$('scope').value=defaultScope(selected);
+    setupSteps();
+  }
   frameKey=key;
-  slider.disabled=$('playRows').disabled=filtered.length<2;
   paintFrame();
   $('output').hidden=true;$('output').removeAttribute('srcdoc');
 }
-let timer=null,frameKey=null;
+let graph,storyColors,timer=null,frameKey=null,steps=[],choices=[],values=[],measure,summary='';
+function options(id,pairs,value){
+  const el=$(id);el.replaceChildren();
+  for(const [key,label] of pairs)el.add(new Option(label,key));
+  el.value=value;
+}
+function defaultScope(key){
+  return !key||/^(event|elapsed_?ms|frame)$/i.test(key)?'total':'step';
+}
+function setupSteps(){
+  const key=$('orderBy').value;
+  steps=timeline(filtered,key);
+  const prior=measure?.label;
+  choices=measures(filtered,plan.numbers,key);
+  const index=frameKey?Math.max(0,choices.findIndex(c=>c.label===prior)):0;
+  options('watch',choices.map((c,i)=>[String(i),c.label]),String(index));
+  $('position').max=Math.max(1,steps.length);
+  $('position').value=1;
+  $('position').disabled=$('playRows').disabled=steps.length<2;
+  $('firstStep').textContent=steps[0]?.name||'';
+  $('lastStep').textContent=steps.length>1?steps.at(-1).name:'';
+  $('orderHint').textContent=key?'Grouped by '+key.replaceAll('_',' ')+' · Equal time per step':
+    'File order only · One row per step · No time scale';
+  recalculate();
+}
+function recalculate(){
+  measure=choices[+$('watch').value];
+  if(active==='story'&&config.kind==='cards'&&measure.field&&config.value!==measure.field){
+    config.value=measure.field;settings();
+    $('chartName').placeholder=titleFor(config);
+  }
+  values=series(steps,measure,$('scope').value==='total');
+  graph=trace(values,measure.unit);
+  $('future').innerHTML=$('history').innerHTML=graph.svg;
+  $('trace').hidden=!graph.svg;
+}
 function pauseRows(){
   clearTimeout(timer);timer=null;$('playRows').textContent='▶ Play';
 }
 function paintFrame(){
-  const count=active==='story'?Math.min(+$('position').value,filtered.length):filtered.length;
-  $('rowCount').textContent=count+' of '+filtered.length+' rows';
-  pinned=false;svg='';
-  try{svg=renderView(count===filtered.length?filtered:filtered.slice(0,count));$('plot').innerHTML=svg}
+  let frame=filtered;
+  summary='';
+  if(active==='story'){
+    const i=+$('position').value-1,step=steps[i],total=$('scope').value==='total';
+    $('previous').disabled=i<=0;
+    $('next').disabled=i>=steps.length-1;
+    $('rowCount').textContent=(step?i+1:0)+' of '+steps.length;
+    $('moment').textContent=step?.name||'No matching rows';
+    $('position').setAttribute('aria-valuetext',$('moment').textContent);
+    const {value,change}=describe(values,i,measure.unit);
+    const miss=measure.unit===' ms'&&step?.rows.length===1&&!total&&step.rows[0].outcome==='miss_green';
+    $('reading').textContent=miss?'Miss':value;
+    $('difference').textContent=step?change+(i?' vs '+steps[i-1].name:''):'';
+    const progress=2+96*i/Math.max(1,steps.length-1);
+    $('history').style.clipPath='inset(0 '+(100-progress)+'% 0 0)';
+    $('cursor').style.left=progress+'%';
+    $('focusDot').hidden=values[i]==null;
+    if(values[i]!=null)$('focusDot').style.top=(100*graph.y(values[i])/70)+'%';
+    if(step){
+      frame=total?steps.slice(0,i+1).flatMap(g=>g.rows):step.rows;
+      const context=(total?'Through ':'Only ')+step.name+' · '+frame.length+' rows';
+      summary=context+' · '+measure.label+' '+$('reading').textContent+(i?' · '+change+' vs prior':'');
+      const event=step.rows.length===1?step.rows[0]:null;
+      const outcome=event?.outcome;
+      const detail=outcome==='hit_green'?'Hit'+(+event.reaction_ms>0?' · '+event.reaction_ms+' ms':''):
+        outcome==='miss_green'?'Miss':outcome==='hit_red'?'Red target':'';
+      $('scopeText').textContent=(detail?detail+' · ':'')+(total?'All steps so far':'This step')+' · '+frame.length+(frame.length===1?' row':' rows');
+    }else $('scopeText').textContent='';
+  }
+  pinned=false;svg='';$('inspect').textContent=hint;
+  try{svg=renderView(frame);$('plot').innerHTML=svg}
   catch(e){$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
   $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
 }
-$('position').oninput=()=>{pauseRows();$('inspect').textContent=hint;paintFrame()};
+$('orderBy').onchange=()=>{
+  pauseRows();$('scope').value=defaultScope($('orderBy').value);setupSteps();paintFrame();
+};
+$('watch').onchange=$('scope').onchange=()=>{pauseRows();recalculate();paintFrame()};
+$('position').oninput=()=>{pauseRows();paintFrame()};
+$('previous').onclick=()=>{pauseRows();$('position').value=Math.max(1,+$('position').value-1);paintFrame()};
+$('next').onclick=()=>{pauseRows();$('position').value=Math.min(steps.length,+$('position').value+1);paintFrame()};
 $('sceneCaption').oninput=()=>{pauseRows();config.note=$('sceneCaption').value;paintFrame()};
 $('playRows').onclick=()=>{
   if(timer!==null)return pauseRows();
-  const slider=$('position'),total=filtered.length;
+  const slider=$('position'),total=steps.length;
   if(total<2)return;
   if(+slider.value>=total)slider.value=1;
   $('playRows').textContent='Ⅱ Pause';
-  $('inspect').textContent=hint;
   function tick(){
     paintFrame();
     if(+slider.value>=total)return pauseRows();
     timer=setTimeout(()=>{
-      slider.value=Math.min(total,+slider.value+Math.ceil(total/120));
+      slider.value=+slider.value+1;
       tick();
     },+$('pace').value);
   }
