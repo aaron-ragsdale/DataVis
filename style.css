@@ -294,3 +294,25 @@ footer{padding:16px 0 28px;font-size:12px}
 #workspace[data-motion=growing] .storyOptions{display:none}
 #workspace[data-motion=growing] #plot svg{cursor:pointer}
 #nbaExample{margin-top:14px;color:#503899;background:#f0edff}
+
+/* Keep chart roles next to the preview, including on narrow tablets. */
+#encodings[hidden],#encodings [hidden],#markActions[hidden]{display:none!important}
+#encodings{margin-bottom:12px;min-width:0}
+.editHead,.pickerHead,#markActions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.editHead>div{display:flex;gap:4px;flex-wrap:wrap}
+.editHead button,.pickerHead button,#markActions button{font-size:13px;padding:5px 9px;color:var(--purple);font-weight:700}
+#encodingFields{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+#encodingFields button{position:relative;flex:1 1 112px;min-width:0;text-align:left;background:var(--milk);padding:7px 23px 7px 10px;border-left:4px solid #8561db}
+#encodingFields button:is([data-key=x],[data-key=category],[data-key=growTime],[data-key=sliceBy]){border-left-color:#0b9a90}
+#encodingFields button:is([data-key=y],[data-key=value],[data-key=growValue]){border-left-color:#ed8750}
+#encodingFields button:after{content:"";position:absolute;right:10px;top:42%;width:6px;height:6px;border:solid var(--purple);border-width:0 2px 2px 0;transform:rotate(45deg)}
+#encodings button:is(:hover,[aria-expanded=true],[aria-pressed=true]){background:var(--soft);border-color:var(--purple)}
+#encodings button :is(small,span){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#encodings button small{font-size:12px;color:var(--sub);font-weight:600}
+#encodings button span{font-size:15px;font-weight:750;color:var(--ink)}
+#fieldChooser{padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--milk)}
+.fieldOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:6px;max-height:200px;overflow:auto;margin-top:7px;padding:3px}
+.fieldOptions button{text-align:left;padding:7px 9px}
+#encodingHelp{font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+#markActions{justify-content:center;margin:5px 0}
+#settings input[type=range]{accent-color:var(--purple);padding:0;width:100%}

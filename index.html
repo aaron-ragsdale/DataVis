@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=22"></head>
+<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=24"></head>
 <body>
 <header><div class="top">
 <div class="brand"><svg width="46" height="42" viewBox="0 0 46 42" aria-hidden="true"><rect x="1" y="15" width="12" height="25" rx="6" fill="#19bdce"/><rect x="17" y="2" width="12" height="38" rx="6" fill="#7950df"/><rect x="33" y="9" width="12" height="31" rx="6" fill="#fc7398"/><path d="M9 27Q23 42 37 27" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/></svg><h1>Data<span>Vis</span></h1></div>
@@ -25,6 +25,13 @@
 <section class="stage">
 <div class="bar"><span id="badge"></span><div><button id="keep">＋ Add to my charts</button><button id="svg" title="Save as a scalable drawing">SVG ↓</button> <button id="png" title="Save as a picture">PNG ↓</button></div></div>
 <div id="scoreBar" hidden><select id="scoreGame" aria-label="Select one game"></select><span id="scoreCount"></span><button id="scoreDownload">Game CSV ↓</button><button id="scoreData">Edit totals · all games</button></div>
+<section id="encodings" aria-label="Chart fields" hidden>
+<div class="editHead"><strong>Build your chart</strong><div><button id="swapAxes">⇄ Swap axes</button>
+<button id="undoChart">↶ Undo</button><button id="resetChart">Reset</button></div></div>
+<div id="encodingFields"></div>
+<div id="fieldChooser" hidden></div>
+<p id="encodingHelp" aria-live="polite"></p>
+</section>
 <section class="filters"><div class="bar"><button id="addFilter">＋ Filter</button><span id="size"></span><button id="clear" hidden>Clear filters</button></div><div id="filters"></div></section>
 <section id="player" hidden aria-label="Animate chart">
 <div class="storyOptions">
@@ -51,6 +58,7 @@
 <label>Scene caption<input id="sceneCaption" maxlength="88" placeholder="What do you notice here?"></label>
 </section>
 <div id="reachTabs"></div><div id="plot"></div><div id="inspect" aria-live="polite"></div>
+<div id="markActions" hidden><button id="keepGroup">Keep only this group</button><button id="hideGroup">Exclude this group</button></div>
 <details id="custom"><summary>〈/〉 Code workspace</summary>
 <p>Design with JavaScript or Svelte and CSS. Use <code>data</code> for filtered rows and <code>root</code> for the drawing area. Run only code you trust. Library imports contact external CDNs and custom code may share data.</p>
 <div class="row"><label>Starter<select id="starter"><option>JavaScript</option><option>3D skyline</option><option>D3</option><option>Observable Plot</option><option>Svelte</option></select></label><button id="reset">Load starter</button></div>
@@ -98,7 +106,7 @@ strong { color: #08796b; }</textarea></label>
 <label>Tilt<input id="tilt" type="range" min="15" max="42" value="37"></label><label id="spinLabel"><input type="checkbox" id="spin" checked> Auto-rotate</label></div>
 <button id="mapExample" hidden>Try basketball sample</button>
 <button id="record">Save video</button><p id="recordStatus" role="status"></p></aside>
-<aside class="settings"><h2>Labels &amp; settings</h2><details class="labelEditor" id="chartLabels" hidden></details><div id="settings"></div>
+<aside class="settings"><h2>Chart settings</h2><details class="labelEditor" id="chartLabels" hidden></details><div id="settings"></div>
 </aside></div>
 <section id="saved" hidden><div class="bar"><h2 id="savedCount"></h2><button id="present">▶ Present story</button><button id="report" class="accent">Download all · HTML</button></div><p>Export before refreshing. Open the report to print or save as PDF.</p><div id="shots"></div></section>
 <details class="data"><summary id="caption">Data preview</summary><div id="table"></div></details>
@@ -160,4 +168,4 @@ strong { color: #08796b; }</textarea></label>
 <p id="destination"></p><button id="prepCsv">CSV ↓</button><button class="accent" id="prepSend">Save &amp; visualize →</button></div>
 <p class="prepFoot">Copies stay in this tab until refresh. Download a CSV to keep your work. Calculations are snapshots. Recalculate after changing inputs.</p>
 </main>
-<script type="module" src="app.mjs?v=23"></script></body></html>
+<script type="module" src="app.mjs?v=24"></script></body></html>

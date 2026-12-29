@@ -81,3 +81,17 @@ for(const legend of [false,true])for(const direct of [false,true]){
 assert.equal(namedRows[0].score,3);
 assert.match(renderSVG(sample('Basketball'),{kind:'bar',category:'player',legend:true}),/viewBox="0 0 840 576"/);
 console.log('Independent legend and line labels, wrapped key height and original columns passed');
+
+const ranked=[{name:'C',x:1,y:9},{name:'A',x:2,y:12},{name:'B',x:3,y:1},{name:'D',x:4,y:5}];
+const styled=(kind,options)=>renderSVG(ranked,{kind,category:'name',x:'x',y:'y',value:'y',agg:'sum',...options});
+for(const kind of ['bar','horizontal']){
+  for(const [order,expected] of Object.entries({asc:'BDC',desc:'ACD',source:'CAB',label:'ABC'})){
+    const result=styled(kind,{order,barLimit:3});
+    assert.equal([...result.matchAll(/data-category="(.)"/g)].map(m=>m[1]).join(''),expected);
+  }
+}
+for(const kind of ['pie','donut','treemap'])assert.match(styled(kind),/data-category="C"/);
+assert.match(styled('line',{lineWidth:8,dotScale:200}),/<polyline[^>]*stroke-width="8"/);
+assert.match(styled('line',{dotScale:200}),/<circle[^>]* r="6"/);
+assert.match(styled('scatter',{dotScale:150}),/<circle[^>]* r="7.5"/);
+console.log('Bar sorting and limits, filterable categories, stroke width and point sizes passed');

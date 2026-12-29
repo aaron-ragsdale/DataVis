@@ -5,6 +5,14 @@ Explore movement and sports measurements.
 
 Pick a synthetic example or import a local CSV, TSV or flat JSON array. The studio keeps the current data in memory. The built-in visualizations use native SVG, with no build step or remote chart dependencies. Select a chart in the library, assign columns, combine filters and click a mark to pin its details. Export the built-in chart to SVG or PNG. Exports include visible data and SVG tooltips.
 
+### Build your chart
+
+Open a chart and select a field above the preview to see available columns and sample values. For example, on a bar chart choose **One bar per** → player and **Calculation** → Count rows to compare attempts if each row is an attempt. Choose Sum and set **Bar height** to points to compare scoring. Chart settings control order, bar count, line thickness and marker size where applicable.
+
+Tap a bar, pie or donut slice, or treemap rectangle to keep or exclude its group. The combined Other slice cannot be filtered as a single category. These filters and mappings leave the table unchanged. Undo steps back within the current static chart. Reset restores the starting view for that chart.
+
+Add a static chart to My charts, then use Edit to work on a copy with the original data and settings. Add it again to keep both versions. The collection lives in memory until the page reloads or closes. Saved animation scenes are still frames. Export images to keep them.
+
 ### Gallery
 
 - Bar (count, sum or mean), numeric line and area, scatter, bubble, histogram, box plot, donut, treemap, word cloud and general count heat map.

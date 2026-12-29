@@ -138,12 +138,20 @@ export function renderSVG(rows,options={}){
   }
   if(!Object.hasOwn(kinds,k))throw Error('Unknown chart type');
   const sport=sportOf(k),court=['Tennis','Basketball','Football','Soccer'].includes(sport),colors=Object.hasOwn(palettes,o.palette)?palettes[o.palette]:palettes.Lagoon;
+  const lineWidth=Math.max(1,Math.min(9,+o.lineWidth||3));
+  const dotScale=Math.max(50,Math.min(200,+o.dotScale||100))/100;
+  const barLimit=Math.max(1,Math.min(16,Math.round(+o.barLimit||16)));
+  function orderBars(data,fallback){
+    const order=o.order||fallback;
+    if(order==='label')data.sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true}));
+    if(order==='asc'||order==='desc')data.sort((a,b)=>order==='asc'?a[1]-b[1]:b[1]-a[1]);
+  }
   const bins=Math.min(50,Math.max(3,Math.round(+o.bins||14)));
   const categories=o.storyColors||[...new Set(rows.map(r=>String(r[o.group]??'')))];
   const index=new Map(categories.map((v,i)=>[v,i]));
   let s='',used=rows.length,notes=[],legend=false;
   const text=(x,y,t,size=14,anchor='middle',fill='#465d66')=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="${fill}">${E(t)}</text>`;
-  const tip=(t,shape)=>`<g tabindex="0" role="img" aria-label="${E(t)}" data-tip="${E(t)}"><title>${E(t)}</title>${shape}</g>`;
+  const tip=(t,shape,category)=>`<g ${category==null?'':'data-category="'+E(category)+'" '}tabindex="0" role="img" aria-label="${E(t)}" data-tip="${E(t)}"><title>${E(t)}</title>${shape}</g>`;
   const mark=(row,label,shape)=>o.latest?
     '<g '+(o.latest.has(row)?'class="newMark"':'opacity=".25"')+'>'+tip(label,shape)+'</g>':tip(label,shape);
   const color=r=>o.group?colors[index.get(String(r[o.group]??''))%colors.length]:colors[0];
@@ -396,7 +404,7 @@ export function renderSVG(rows,options={}){
         fields.forEach((f,j)=>{
           const top=data.map((g,i)=>base[i]+g.v[j]),points=top.map((v,i)=>X(i)+','+Y(v));
           const path=points.join(' ');
-          if(k==='multiLine'||k==='combo'&&j>0)s+='<polyline fill="none" stroke="'+col(j)+'" stroke-width="3" points="'+path+'"/>';
+          if(k==='multiLine'||k==='combo'&&j>0)s+='<polyline fill="none" stroke="'+col(j)+'" stroke-width="'+lineWidth+'" points="'+path+'"/>';
           if(k==='stream'||k==='stackArea'){
             const bottom=base.map((v,i)=>X(i)+','+Y(v)).reverse().join(' ');
             s+='<polygon points="'+path+' '+bottom+'" fill="'+col(j)+'" opacity=".9"/>';
@@ -423,7 +431,8 @@ export function renderSVG(rows,options={}){
       groups(rows,o.category).map(([name,rs])=>[name,o.agg==='count'&&k!=='bullet'?rs.length:aggregate(rs,o.value),k==='bullet'?aggregate(rs,o.target):0]).filter(([,a,b])=>a!=null&&b!=null);
     if(!data.length)throw Error('No valid rows. Check the mapped values and interval ordering.');
     const waterfall=k==='waterfall';
-    const a=limit(data,waterfall?14:12),vals=a.flatMap(v=>v.slice(1));
+    if(k==='horizontal')orderBars(data,'source');
+    const a=limit(data,waterfall?14:k==='horizontal'?Math.min(12,barLimit):12),vals=a.flatMap(v=>v.slice(1));
     if(['gantt','candle','waterfall'].includes(k))used=data.length;
     if(['pictogram','pyramid','bullet'].includes(k)&&vals.some(v=>v<0))throw Error('Use nonnegative measures.');
     if(waterfall||k==='diverging'||k==='candle'){
@@ -476,7 +485,7 @@ export function renderSVG(rows,options={}){
           if(k==='gantt')desc=[v,b].map(x=>dates?new Date(x).toISOString().slice(0,10):fmt(x)).join(' → ');
         }
         if(k!=='bullet')tag(k==='pictogram'?500:X(k==='gantt'?(b+v)/2:v/2),y,alias(name),col(i));
-        s+=text(190,y+5,short(alias(name),21),14,'end')+tip(name+' · '+desc,mark);
+        s+=text(190,y+5,short(alias(name),21),14,'end')+tip(name+' · '+desc,mark,k==='horizontal'?name:null);
       });
       if(k==='bullet')notes.push(o.value+' · black tick = '+o.target+' · bands at 50% and 80% of scale');
       if(k==='pictogram')notes.push('1 icon = '+unit+' · faded icon = remainder');
@@ -544,7 +553,7 @@ export function renderSVG(rows,options={}){
           a=Math.max(a,Math.min(...u));b=Math.min(b,Math.max(...u));
         }
         const pred=x=>p.my+p.slope*(x-p.mx);
-        s+=tip('Least squares · slope '+fmt(p.slope),line(X(a),Y(pred(a)),X(b),Y(pred(b)),'#162a32',3));
+        s+=tip('Least squares · slope '+fmt(p.slope),line(X(a),Y(pred(a)),X(b),Y(pred(b)),'#162a32',lineWidth));
         notes.push('Slope '+fmt(p.slope)+' · R² '+(p.r==null?'—':fmt(p.r*p.r)));
       }
       const connected=k==='line'||k==='area';
@@ -552,7 +561,7 @@ export function renderSVG(rows,options={}){
         data.sort((a,b)=>a[o.x]-b[o.x]);
         const pts=data.map(r=>X(+r[o.x])+','+Y(+r[o.y])).join(' ');
         if(k==='area')s+='<polygon points="0,'+Y(0)+' '+pts+' '+w+','+Y(0)+'" fill="'+colors[0]+'" opacity=".15"/>';
-        s+='<polyline points="'+pts+'" fill="none" stroke="'+colors[0]+'" stroke-width="3"/>';
+        s+='<polyline points="'+pts+'" fill="none" stroke="'+colors[0]+'" stroke-width="'+lineWidth+'"/>';
       }
       const max=data.reduce((m,r)=>Math.max(m,Math.abs(+r[o.value])||0),1);
       const shots=k==='basketball'&&o.made;
@@ -565,10 +574,10 @@ export function renderSVG(rows,options={}){
       if(data.length>3000)notes.push(o.latest?'Last 3,000 markers':'First 3,000 markers');
       const visible=o.latest?data.slice(-3000):data.slice(0,3000);
       const px=r=>(court?(840-w)/2:82)+X(+r[o.x]),py=r=>(court?222-h/2:45)+Y(+r[o.y]);
-      if(direct&&!connected)for(const r of visible)blocked.push([px(r),py(r),k==='bubble'?3+19*Math.sqrt(Math.abs(+r[o.value])/max):6]);
+      if(direct&&!connected)for(const r of visible)blocked.push([px(r),py(r),dotScale*(k==='bubble'?3+19*Math.sqrt(Math.abs(+r[o.value])/max):6)]);
       const labeled=new Set();
       for(const r of visible){
-        const radius=k==='bubble'?3+19*Math.sqrt(Math.abs(+r[o.value])/max):connected?3:5;
+        const radius=dotScale*(k==='bubble'?3+19*Math.sqrt(Math.abs(+r[o.value])/max):connected?3:shots?6:5);
         const label=[o.group&&r[o.group],(o.xlabel||o.x)+' '+(o.tickLabels?.[r[o.x]-1]??r[o.x]),(o.ylabel||o.y)+' '+r[o.y],k==='bubble'&&o.value+' '+r[o.value]].filter(Boolean).join(' · ');
         const pointLabel=(name,c)=>{
           if(!direct||o.latest&&!o.latest.has(r))return;
@@ -584,10 +593,10 @@ export function renderSVG(rows,options={}){
           const made=/^(made|make|true|1|yes)$/.test(result);
           pointLabel(miss?'Miss':made?'Make':'?',miss?'#d40938':made?'#007962':'#717783');
           if(miss||made){
-            s+=mark(r,(miss?'Miss':'Make')+' · '+label,symbol(X(+r[o.x]),Y(+r[o.y]),miss,miss?'#d40938':'#007962',6));
+            s+=mark(r,(miss?'Miss':'Make')+' · '+label,symbol(X(+r[o.x]),Y(+r[o.y]),miss,miss?'#d40938':'#007962',radius));
             continue;
           }
-          s+=mark(r,'Unknown result · '+label,symbol(X(+r[o.x]),Y(+r[o.y]),false,'#717783',5));
+          s+=mark(r,'Unknown result · '+label,symbol(X(+r[o.x]),Y(+r[o.y]),false,'#717783',5*dotScale));
           continue;
         }
         pointLabel(legend?String(r[o.group]??''):o.y,connected?colors[0]:color(r));
@@ -631,19 +640,22 @@ export function renderSVG(rows,options={}){
     }else{
       const agg=k==='yards'?'mean':o.agg||'count';
       const data=rows.filter(r=>agg==='count'||finite(r[o.value]));requireData(data.length);
-      values=groups(data,o.category).map(([label,rs])=>[label,agg==='count'?rs.length:rs.reduce((a,r)=>a+Number(r[o.value]),0)/(agg==='mean'?rs.length:1)]).sort((a,b)=>b[1]-a[1]);
+      values=groups(data,o.category).map(([label,rs])=>[label,agg==='count'?rs.length:rs.reduce((a,r)=>a+Number(r[o.value]),0)/(agg==='mean'?rs.length:1)]);
+      if(k==='bar'||k==='yards')orderBars(values,'desc');else values.sort((a,b)=>b[1]-a[1]);
       notes.push(agg==='count'?'Count':agg+' of '+o.value);
     }
     if(k==='pie'||k==='donut'||k==='treemap'){
       if(values.some(v=>v[1]<0))throw Error('Choose a nonnegative measure for proportions.');
       const sum=values.reduce((a,v)=>a+v[1],0);
       if(!sum)throw Error('Proportions need a positive total.');
-      if(values.length>8)values=[...values.slice(0,7),['Other',values.slice(7).reduce((a,v)=>a+v[1],0)]];
+      const combined=values.length>8;
+      if(combined)values=[...values.slice(0,7),['Other',values.slice(7).reduce((a,v)=>a+v[1],0)]];
       if(k==='treemap')keys(values.map(v=>v[0]),false);
       else edit(values.map(v=>v[0]));
       let start=0,x=25,y=30,w=790,h=400;
       values.forEach(([name,n],i)=>{
         if(!n)return;
+        const category=combined&&i===7?null:name;
         const p=n/sum,c=colors[i%colors.length],label=name+' · '+fmt(n)+' ('+fmt(100*p)+'%)';
         const theta=(start+p/2)*2*Math.PI,r=k==='pie'?112:143;
         if(k!=='treemap')tag(245+r*Math.sin(theta),227-r*Math.cos(theta),alias(name),c);
@@ -652,27 +664,27 @@ export function renderSVG(rows,options={}){
           const mid=(start+p/2)*2*Math.PI;
           const shape=p>=1?'<circle cx="245" cy="227" r="175" fill="'+c+'"/>':
             '<path transform="translate('+(i===0&&o.explode?12*Math.sin(mid):0)+' '+(i===0&&o.explode?-12*Math.cos(mid):0)+')" d="M245 227 L'+point(start)+' A175 175 0 '+(p>.5?1:0)+' 1 '+point(start+p)+'Z" stroke="white" stroke-width="2" fill="'+c+'"/>';
-          s+=tip(label,shape)+(showKey?rect(475,65+i*42,14,14,c)+text(502,78+i*42,short(alias(name),20)+' · '+fmt(100*p)+'%',15,'start'):'');
+          s+=tip(label,shape,category)+(showKey?rect(475,65+i*42,14,14,c)+text(502,78+i*42,short(alias(name),20)+' · '+fmt(100*p)+'%',15,'start'):'');
         }else if(k==='donut'){
           const length=2*Math.PI*143;
-          s+=tip(label,`<circle transform="rotate(-90 245 227)" cx="245" cy="227" r="143" fill="none" stroke="${c}" stroke-width="67" stroke-dasharray="${p*length} ${length}" stroke-dashoffset="${-start*length}"/>`)+(showKey?rect(475,65+i*42,14,14,c)+text(502,78+i*42,short(alias(name),21)+' · '+fmt(n),16,'start'):'');
+          s+=tip(label,`<circle transform="rotate(-90 245 227)" cx="245" cy="227" r="143" fill="none" stroke="${c}" stroke-width="67" stroke-dasharray="${p*length} ${length}" stroke-dashoffset="${-start*length}"/>`,category)+(showKey?rect(475,65+i*42,14,14,c)+text(502,78+i*42,short(alias(name),21)+' · '+fmt(n),16,'start'):'');
         }else{
           const f=p/(1-start),wide=w>=h,a=wide?w*f:w,b=wide?h:h*f;
-          s+=tip(label,rect(x,y,a-3,b-3,c,6)+(o.direct!==false&&a>62&&b>38?text(x+a/2,y+b/2,short(alias(name),Math.floor(a/10)),16,'middle','white'):''));
+          s+=tip(label,rect(x,y,a-3,b-3,c,6)+(o.direct!==false&&a>62&&b>38?text(x+a/2,y+b/2,short(alias(name),Math.floor(a/10)),16,'middle','white'):''),category);
           if(wide){x+=a;w-=a}else{y+=b;h-=b}
         }
         start+=p;
       });
       if(k==='donut')s+=text(245,237,fmt(sum),34);
     }else{
-      if(k!=='histogram'&&values.length>16){notes.push('Top 16');values=values.slice(0,16)}
+      if(k!=='histogram')values=limit(values,barLimit);
       if(k!=='histogram')keys(values.map(v=>v[0]),false);
       const Y=axis(bounds(values.map(v=>v[1]),true),false),step=720/values.length;
       values.forEach(([name,n],i)=>{
         const x=82+i*step;
         const fill=o.legend&&k!=='histogram'?col(i):n<0?colors[1]:colors[0];
         if(k!=='histogram')tag(x+step/2,Y(n),alias(name),fill,n<0?14:o.showValues?-27:-14);
-        s+=tip(name+' · '+fmt(n),rect(x+step*.09,Math.min(Y(0),Y(n)),step*.82,Math.max(1,Math.abs(Y(0)-Y(n))),fill));
+        s+=tip(name+' · '+fmt(n),rect(x+step*.09,Math.min(Y(0),Y(n)),step*.82,Math.max(1,Math.abs(Y(0)-Y(n))),fill),k==='histogram'?null:name);
         if(o.showValues&&step>36)s+=text(x+step/2,Math.min(Y(0),Y(n))-7,fmt(n),12);
         if(k!=='histogram'||i%Math.ceil(bins/7)===0)s+=text(x+step/2,418,(k==='histogram'?name.split(' – ')[0]:alias(name)).slice(0,Math.max(4,Math.floor(step/8))),13);
       });

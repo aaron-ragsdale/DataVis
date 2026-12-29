@@ -1,3 +1,4 @@
+import {setupBuilder,binding,roleName,explain,filmBindings,filmHelp} from './builder.mjs?v=24';
 import {nbaName,nbaRows,buildGrowing} from './growing.mjs?v=23';
 import {sliceModes,buildSlices,sliceIndex} from './slices.mjs?v=21';
 import {sports3D,flightFields,buildFlights,spinOffset} from './flights.mjs?v=19';
@@ -7,7 +8,7 @@ import {setupWorkspace} from './workspace.mjs?v=17';
 import {skyline} from './skyline.mjs?v=13';
 import {templates as baseTemplates,buildMovie} from './motion.mjs?v=14';
 import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=22';
-import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=17';
+import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=24';
 import {sample,parse} from './data.mjs?v=19';
 import {setupCode} from './code.mjs?v=13';
 const templates={growing:'Growing line',...baseTemplates,...sliceModes,...Object.fromEntries(Object.entries(sports3D).map(([key,s])=>[key,s.title])),skyline:'3D skyline'};
@@ -67,7 +68,44 @@ function error(s=''){$('error').hidden=!s;$('error').textContent=s}
 function download(name,blob){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
+const renderBuilder=setupBuilder();
+let fieldBindings=[],edits=[],initialEdit,lastEdit;
+function chartState(){
+  return structuredClone({config,rules,active,source,sport:$('sportChoice').value});
+}
+function trackEdit(){
+  if(active==='story')return;
+  const signature=JSON.stringify([config,rules],(_,v)=>v instanceof Map?[...v]:v);
+  if(lastEdit?.signature===signature)return;
+  if(lastEdit)edits.push(lastEdit);
+  if(edits.length>30)edits.shift();
+  lastEdit={signature,state:chartState()};
+  initialEdit??=lastEdit;
+  $('undoChart').disabled=!edits.length;
+  $('resetChart').disabled=signature===initialEdit.signature;
+}
+function restoreEdit(edit){
+  lastEdit=edit;
+  ({config,rules}=structuredClone(edit.state));
+  settings();library();draw();
+  $('undoChart').disabled=!edits.length;
+  $('resetChart').disabled=edit.signature===initialEdit.signature;
+}
+$('undoChart').onclick=()=>{if(edits.length)restoreEdit(edits.pop())};
+$('resetChart').onclick=()=>{if(initialEdit){edits.push(lastEdit);restoreEdit(initialEdit)}};
+$('swapAxes').onclick=()=>{
+  [config.x,config.y]=[config.y,config.x];
+  [config.xlabel,config.ylabel]=[config.ylabel,config.xlabel];
+  settings();draw();
+};
+function updateBuilder(){
+  $('swapAxes').hidden=!!mode||!fieldBindings.some(b=>b.key==='x')||!fieldBindings.some(b=>b.key==='y');
+  $('undoChart').hidden=$('resetChart').hidden=active==='story';
+  const sample=filtered.length?filtered:rows;
+  renderBuilder(mode?filmBindings(mode):fieldBindings,sample,mode?filmHelp(mode):explain(config,sample));
+}
 function choose(kind){
+  edits=[];initialEdit=lastEdit=null;
   rules=rules.filter(r=>!r.serve);
   if(kind==='serve'&&rows.some(r=>r.stroke==='Serve')&&!rules.some(r=>r.key==='stroke'))rules.push({key:'stroke',op:'is',value:'Serve',serve:true});
   const cols=Object.keys(rows[0]);
@@ -200,17 +238,28 @@ function settings(){
       tabs.append(button);
     }
   }
-  const host=$('settings');host.replaceChildren();
+  const host=$('settings');host.replaceChildren();fieldBindings=[];
   function field(label,el,parent=host){
     const l=document.createElement('label');l.append(label,el);parent.append(l);return el;
   }
   function select(label,key,values=cols,empty=''){
-    const el=field(label,document.createElement('select'));
-    if(empty)el.add(new Option(empty,''));
-    for(const v of values)el.add(new Option(v,v));
-    if(!values.includes(config[key])&&!empty)config[key]=values[0];
-    el.value=config[key]??'';
-    el.onchange=()=>{config[key]=el.value;if(key==='agg')settings();draw()};
+    if(!values.includes(config[key]))config[key]=empty?'':values[0];
+    const choices=empty?[[ '',empty ],...values]:values;
+    if(values===cols||key==='agg'||key==='reduce'){
+      fieldBindings.push(binding(roleName(k,key,label),key,config[key],choices,values===cols,v=>{
+        config[key]=v;
+        if(key==='agg')config.reduce=v==='mean'?'mean':'sum';
+        if(key==='x'||key==='y')config[key+'label']='';
+        if(key==='category'||key==='group')config.names=new Map();
+        if(key==='made'){config.group='';config.names=new Map()}
+        settings();draw();
+      }));
+    }else{
+      const el=field(label,document.createElement('select'));
+      for(const v of values)el.add(new Option(v,v));
+      el.value=config[key];
+      el.onchange=()=>{config[key]=el.value;draw()};
+    }
   }
   const title=field('Chart title',document.createElement('input'));title.id='chartName';
   title.placeholder=titleFor(config);title.value=config.title;title.maxLength=62;title.oninput=()=>{config.title=title.value;draw()};
@@ -315,17 +364,34 @@ function settings(){
       const b=document.createElement('button');b.textContent=config.flip?'Y origin ↑ Bottom':'Y origin ↓ Top';
       b.onclick=()=>{config.flip=!config.flip;settings();draw()};host.append(b);
     }
-    if(!k.endsWith('Heat')&&!['reach','heat','zones','area','line'].includes(k))select('Color by','group',cols,'Single color');
+    if(!(k==='basketball'&&config.made)&&!k.endsWith('Heat')&&!['reach','heat','zones','area','line'].includes(k))select('Color by','group',cols,'Single color');
   }else{
     if(k!=='histogram')select('Category','category');
     if(['bar','donut','treemap'].includes(k))select('Measure','agg',['count','sum','mean']);
     if(config.agg!=='count'||['box','histogram','yards'].includes(k))select(k==='yards'?'Yards':'Value','value');
   }
+  if(['bar','horizontal','yards'].includes(k)){
+    const order=field('Order bars',document.createElement('select'));
+    for(const [v,name] of [['desc','Highest first'],['asc','Lowest first'],['label','Name or number'],['source','Table order']])order.add(new Option(name,v));
+    order.value=config.order||(k==='horizontal'?'source':'desc');
+    order.onchange=()=>{config.order=order.value;draw()};
+    const limit=field('Show up to',document.createElement('select'));
+    for(const n of [3,5,8,10,12,...(k==='horizontal'?[]:[16])])limit.add(new Option(n+' bars',String(n)));
+    limit.value=String(Math.min(config.barLimit||16,k==='horizontal'?12:16));
+    limit.onchange=()=>{config.barLimit=+limit.value;draw()};
+  }
+  function styleSize(key,label,min,max,base){
+    const input=field(label,document.createElement('input'));
+    input.type='range';input.min=min;input.max=max;input.value=config[key]??base;
+    input.oninput=()=>{config[key]=+input.value;draw()};
+  }
+  if(['line','area','multiLine','combo','trend'].includes(k))styleSize('lineWidth','Line thickness',1,9,3);
+  if(['basketball','football','tennis','serve','soccer','scatter','trend','bubble','line','area'].includes(k))styleSize('dotScale','Marker size',50,200,100);
   if(['zones','heat','histogram'].includes(k)||k.endsWith('Heat')){
     const b=field('Bins across · '+config.bins,document.createElement('input'));b.type='range';b.min=3;b.max=50;b.value=config.bins;
     b.oninput=()=>{config.bins=+b.value;b.parentElement.firstChild.nodeValue='Bins across · '+b.value;draw()};
   }
-  if(!k.endsWith('Heat')&&!['heat','zones','correlation','profile'].includes(k)){
+  if(!(k==='basketball'&&config.made)&&!k.endsWith('Heat')&&!['heat','zones','correlation','profile','reach'].includes(k)){
     const swatches=document.createElement('div');swatches.className='swatches';
     const group=document.createElement('div');group.className='colors';group.append('Colors',swatches);host.append(group);
     for(const [name,colors] of Object.entries(palettes)){
@@ -469,7 +535,7 @@ function renderView(frame){
 const hint='Tap a part of the chart to see its numbers.';
 function draw(){
   if($('chartName'))$('chartName').placeholder=titleFor(config);
-  error();pinned=false;svg='';$('inspect').textContent=hint;
+  error();pinned=false;$('markActions').hidden=true;svg='';$('inspect').textContent=hint;
   filtered=rules.length?rows.filter(r=>matches(r,rules)):rows;
   $('size').textContent=filtered.length.toLocaleString()+' of '+rows.length.toLocaleString()+' rows';
   $('caption').textContent='Data preview · first '+Math.min(filtered.length,25)+' matching rows';
@@ -634,6 +700,7 @@ function prepareMovie(){
     const total=mode&&$('aggregate').value==='sum';
     options('watch',choices.map((c,i)=>[String(i),total&&!c.unit?c.label.replace(/^Mean /,'Total '):c.label]),$('watch').value);
   }
+  updateBuilder();
   if(!mode)return;
   const flight=sports3D[mode],spatial=!!flight||['heat','shots'].includes(mode),sky=mode==='skyline';
   $('surfaceLabel').hidden=!!flight;
@@ -877,6 +944,7 @@ function pauseRows(){
   clearTimeout(timer);timer=null;$('playRows').textContent=mode&&steps.length>1&&position>=steps.length-1?'↻ Replay':'▶ Play';
 }
 function paintFrame(){
+  trackEdit();
   if(mode)return movieFrame(Math.max(0,+$('position').value-1));
   let frame=filtered;
   summary='';
@@ -907,7 +975,7 @@ function paintFrame(){
       $('scopeText').textContent=(detail?detail+' · ':'')+(total?'All steps so far':'This step')+' · '+frame.length+(frame.length===1?' row':' rows');
     }else $('scopeText').textContent='';
   }
-  pinned=false;svg='';$('inspect').textContent=hint;
+  pinned=false;$('markActions').hidden=true;svg='';$('inspect').textContent=hint;
   try{svg=renderView(frame);$('plot').innerHTML=svg}
   catch(e){if(config.kind==='boxScore')$('scoreDownload').disabled=$('scoreData').disabled=true;labelEditor(null);$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
   $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
@@ -947,9 +1015,21 @@ for(const event of ['pointerover','focusin','click'])$('plot').addEventListener(
     return;
   }
   const mark=e.target.closest('[data-tip]');
-  if(event==='click')pinned=mark&&pinned!==mark?mark:false;
+  if(event==='click'){
+    pinned=mark&&pinned!==mark?mark:false;
+    const value=pinned?.dataset?.category;
+    $('markActions').hidden=!!mode||!value?.trim()||value==='(blank)';
+  }
   $('inspect').textContent=(pinned?'Pinned · ':'')+((pinned||mark)?.dataset.tip||hint);
 });
+for(const [id,op] of [['keepGroup','is'],['hideGroup','not']]){
+  $(id).onclick=()=>{
+    const value=pinned?.dataset?.category;
+    if(!mode&&value&&config.category){
+      rules.push({key:config.category,op,value});filtersUI();draw();
+    }
+  };
+}
 $('source').onchange=e=>{load(e.target.value);refreshWorkspace()};
 $('file').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
@@ -989,15 +1069,32 @@ for(const fmt of ['png','svg'])$(fmt).onclick=()=>exportChart(snapshot(),fmt);
 function shelf(){
   $('saved').hidden=!saved.length;
   $('savedCount').textContent='My charts ('+saved.length+')';
-  $('shots').innerHTML=saved.map((item,i)=>'<article><div class="mini" inert>'+item.svg+'</div><strong>'+E(item.title)+'</strong><small>'+E(item.source)+'</small><div>'+['PNG','SVG','Remove'].map(action=>'<button data-action="'+action+'" data-index="'+i+'">'+action+'</button>').join(' ')+'</div></article>').join('');
+  $('shots').innerHTML=saved.map((item,i)=>'<article><div class="mini" inert>'+item.svg+'</div><strong>'+E(item.title)+'</strong><small>'+E(item.source)+'</small><div>'+[...(item.edit?['Edit']:[]),'PNG','SVG','Remove'].map(action=>'<button data-action="'+action+'" data-index="'+i+'">'+action+'</button>').join(' ')+'</div></article>').join('');
 }
 $('keep').onclick=()=>{
-  pauseRows();saved.push(snapshot());shelf();$('inspect').textContent='Added to My charts below. Change a filter or chart and add another.';
+  pauseRows();const item=snapshot();if(active!=='story'){item.edit=chartState();item.data=rows}saved.push(item);shelf();$('inspect').textContent='Added to My charts below. Change a filter or chart and add another.';
 };
 $('shots').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   const {action,index}=b.dataset;
-  if(action==='Remove'){saved.splice(+index,1);shelf()}
+  if(action==='Edit'){
+    const item=saved[index],state=structuredClone(item.edit);
+    let id=state.source;
+    if(sets.get(id)!==item.data){
+      id='local:Saved table '+(+index+1);
+      while(sets.has(id))id+=' copy';
+      sets.set(id,item.data);$('source').add(new Option(id.slice(6),id));
+    }
+    $('source').value=id;load(id);
+    $('sportChoice').value=state.sport;
+    plan=suggest(rows,id.startsWith('local:')?'':id,state.sport);
+    active=state.active;selectMode('',true);config=state.config;rules=state.rules;
+    showAll=!plan.lists[active].includes(config.kind);
+    edits=[];initialEdit=lastEdit=null;
+    tiles();library();settings();draw();
+    $('chartsPage').scrollIntoView?.({block:'start'});
+    $('inspect').textContent='Editing a copy. Add it to My charts to keep both versions.';
+  }else if(action==='Remove'){saved.splice(+index,1);shelf()}
   else exportChart(saved[index],action.toLowerCase());
 };
 let scene=0;

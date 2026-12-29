@@ -6,7 +6,7 @@ class Element {
   append(...args){this.children.push(...args)}
   add(item){this.append(item)}
   replaceChildren(){this.children=[]}
-  addEventListener(){}
+  addEventListener(event,handler){(this.listeners??={})[event]=handler}
   removeAttribute(){}
 }
 const elements=new Map();
@@ -518,3 +518,44 @@ assert.match(elem('plot').innerHTML,/Average orders by week/);
 assert.match(elem('plot').innerHTML,/text-anchor="start"[^>]*>Opening</);
 assert.doesNotMatch(elem('plot').innerHTML,/NBA|3-point/);
 console.log('Generic orders CSV with custom milestone column passed');
+
+function pickField(key,name){
+  const button=elem('encodingFields').children.find(b=>b.dataset.key===key);
+  assert.ok(button,key);
+  button.onclick();
+  const choice=elem('fieldChooser').children[1].children.find(b=>b.children[0].textContent===name);
+  assert.ok(choice,name);
+  choice.onclick();
+}
+pickField('growValue','week');
+assert.match(elem('encodingHelp').textContent,/average of week/);
+elem('source').onchange({target:{value:'Basketball'}});
+const originalShot=elem('plot').innerHTML;
+pickField('made','Use group colors');
+pickField('group','player');
+assert.match(elem('encodingHelp').textContent,/Color groups dots by player/);
+assert.notEqual(elem('plot').innerHTML,originalShot);
+elem('resetChart').onclick();
+assert.equal(elem('plot').innerHTML,originalShot);
+elem('swapAxes').onclick();
+assert.notEqual(elem('plot').innerHTML,originalShot);
+elem('undoChart').onclick();
+assert.equal(elem('plot').innerHTML,originalShot);
+clickGoal('compare');
+pickField('agg','Count rows');
+pickField('category','player');
+assert.match(elem('encodingHelp').textContent,/number of rows for one player/);
+const allPlayers=elem('plot').innerHTML;
+assert.match(allPlayers,/data-category="Avery"/);
+elem('plot').listeners.click({target:{closest:()=>({dataset:{tip:'Avery',category:'Avery'}})}});
+assert.equal(elem('markActions').hidden,false);
+elem('keepGroup').onclick();
+assert.match(elem('size').textContent,/60 of 360/);
+elem('undoChart').onclick();
+assert.equal(elem('plot').innerHTML,allPlayers);
+elem('keep').onclick();
+const savedIndex=Number(elem('savedCount').textContent.match(/\d+/)[0])-1;
+elem('source').onchange({target:{value:'Tennis'}});
+elem('shots').onclick({target:{closest:()=>({dataset:{action:'Edit',index:savedIndex}})}});
+assert.equal(elem('plot').innerHTML,allPlayers);
+console.log('Live fields, shot colors, filters, reset, undo, axes and saved chart editing passed');
