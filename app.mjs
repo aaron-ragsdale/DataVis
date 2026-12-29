@@ -1,14 +1,16 @@
-import {setupWorkspace} from './workspace.mjs?v=16';
+import {scoreDefaults,scoreRows,sports} from './scores.mjs?v=17';
+import {csv} from './prepare.mjs?v=15';
+import {setupWorkspace} from './workspace.mjs?v=17';
 import {skyline} from './skyline.mjs?v=13';
 import {templates as baseTemplates,buildMovie} from './motion.mjs?v=14';
-import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=11';
-import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=15';
-import {sample,parse} from './data.mjs?v=6';
+import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=17';
+import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=17';
+import {sample,parse} from './data.mjs?v=17';
 import {setupCode} from './code.mjs?v=13';
 const templates={...baseTemplates,skyline:'3D skyline'};
 const $=id=>document.getElementById(id);
-import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=9';
-import {icon} from './icons.mjs?v=13';
+import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=17';
+import {icon} from './icons.mjs?v=17';
 palettes.Play=['#7751dc','#069fca','#e7517e','#12ad88','#ef981b','#4352ae'];
 const sets=new Map(),names=['Basketball','Tennis','Football','Soccer','Training','Performance','Movement'];
 for(const name of names){
@@ -63,6 +65,8 @@ function choose(kind){
   const find=(re,alt)=>cols.find(c=>re.test(c))||alt;
   const prior=config.kind;
   config.kind=kind;
+  if(kind==='boxScore'&&active==='story'){setGoal('results');choose('boxScore');return}
+  if(kind==='boxScore'&&!config.scoreConfig)config.scoreConfig=scoreDefaults(rows,$('sportChoice').value==='auto'?source:plan.sport);
   if(prior!==kind){config.legend=config.direct=undefined;config.labelField='';config.names=new Map();config.title='';config.note='';config.xlabel='';config.ylabel=''}
   if(['line','area'].includes(kind)&&active==='progress'){
     config.x=plan.time||plan.numbers[0];config.y=plan.measure;config.average=true;
@@ -99,15 +103,83 @@ function library(){
   const choice=id=>'<button data-kind="'+id+'" aria-pressed="'+(config.kind===id)+'">'+icon(id)+'<span>'+kinds[id]+'</span></button>';
   $('auto').setAttribute('aria-pressed',String(!showAll));
   $('all').setAttribute('aria-pressed',String(showAll));
-  $('why').textContent=showAll?'Browse all '+Object.keys(kinds).length+' views.':({results:'See totals, averages and consistency.',compare:'Choose a group and a measurement.',progress:'Track changes across sessions.',location:'Check the X and Y units.',story:'Pick an order and a measure. Purple shows your progress. Gray shows what comes next.'})[active];
+  $('why').textContent=showAll?'Browse all '+Object.keys(kinds).length+' views.':({results:'See totals, averages and consistency.',compare:'Choose a group and a measurement.',progress:plan.time==='game'?'Track changes across games.':'Track changes over time.',location:'Check the X and Y units.',story:'Pick an order and a measure. Purple shows your progress. Gray shows what comes next.'})[active];
   $('library').innerHTML=showAll?Object.entries(catalog).map(([sport,types])=>'<details '+(sport===sportOf(config.kind)?'open':'')+'><summary>'+sport+'</summary><div class="choices">'+Object.keys(types).map(choice).join('')+'</div></details>').join(''):'<div class="choices">'+plan.lists[active].map(choice).join('')+'</div>';
   $('badge').textContent=kinds[config.kind];
 }
 $('auto').onclick=()=>{showAll=false;if(!plan.lists[active].includes(config.kind))choose(plan.lists[active][0]);else library()};
 $('all').onclick=()=>{showAll=true;library()};
 $('library').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.kind)};
+let scoreGames=[];
+function scoreSettings(host,field){
+  const opt=config.scoreConfig,cols=Object.keys(rows[0]);
+  const pick=(label,key,list,empty='')=>{
+    const el=field(label,document.createElement('select'));
+    if(empty)el.add(new Option(empty,''));
+    for(const item of list){
+      const [v,t]=Array.isArray(item)?item:[item,item];
+      el.add(new Option(t,v));
+    }
+    el.value=opt[key]||'';
+    el.onchange=()=>{
+      if(key==='sport')config.scoreConfig=scoreDefaults(rows,el.value);
+      else opt[key]=el.value;
+      if(key==='game'||key==='sport')config.gameId='';
+      settings();draw();
+    };
+    return el;
+  };
+  pick('Sport','sport',sports);
+  pick('What did you record?','mode',[['shots','One row per shot'],['totals','Stats or totals per row']]);
+  const note=document.createElement('p');
+  note.textContent=opt.mode==='shots'?'Only makes earn the shot value. Shot % includes all recorded attempts.':'Use one row per player per period or game. Leave out subtotal rows to avoid counting twice.';
+  host.append(note);
+  pick(opt.mode==='shots'?'Shot value':'Points scored','points',cols,'No points recorded');
+  if(opt.mode==='shots')pick('Make or miss','result',cols,'Choose a field');
+  pick('Group games by','game',cols,'One game');
+  pick('Period','period',cols,'Whole game');
+  pick('Team','team',cols,'No teams');
+  pick('Player','player',cols,'Team stats only');
+  if(opt.mode==='totals'){
+    pick('Makes','makes',cols,'None');
+    pick('Misses','misses',cols,'None');
+    pick('Attempts','attempts',cols,'From makes + misses');
+  }
+  pick('Count by event','event',cols,'None');
+  const details=document.createElement('details'),heading=document.createElement('summary');
+  heading.textContent='More stats to total';details.append(heading);host.append(details);
+  for(const col of plan.numbers){
+    if([opt.game,opt.period,opt.team,opt.player,opt.event,opt.points,opt.makes,opt.misses,opt.attempts,opt.result].includes(col))continue;
+    const input=document.createElement('input');input.type='checkbox';input.checked=opt.stats.includes(col);
+    input.onchange=()=>{opt.stats=input.checked?[...opt.stats,col]:opt.stats.filter(k=>k!==col);draw()};
+    field(col,input,details);
+  }
+}
+function syncGames(games,game){
+  scoreGames=games;
+  const label=game.sport==='Tennis'?'Match ':'Game ';
+  config.gameId=game.id;
+  options('scoreGame',games.map(g=>[g.id,/^(game|match)\s/i.test(g.id)?g.id:label+g.id]),game.id);
+  $('scoreCount').textContent=games.length+' '+(game.sport==='Tennis'?(games.length===1?'match':'matches'):(games.length===1?'game':'games'));
+  $('scoreDownload').disabled=$('scoreData').disabled=!game.used;
+}
+$('scoreGame').onchange=()=>{config.gameId=$('scoreGame').value;draw()};
+$('scoreDownload').onclick=()=>{
+  const game=scoreGames.find(g=>g.id===config.gameId);
+  if(game?.used)download('Box score '+game.id+'.csv',new Blob([csv(scoreRows([game]))],{type:'text/csv;charset=utf-8'}));
+};
+$('scoreData').onclick=()=>{
+  const totals=scoreRows(scoreGames);
+  if(totals.length){
+    saveData(source.replace(/^local:/,'')+' totals',totals);
+    $('prepare').onclick();
+  }
+};
+$('openScores').onclick=()=>{setGoal('results');choose('boxScore')};
 function settings(){
   const k=config.kind,cols=Object.keys(rows[0]),court=['Tennis','Basketball','Football','Soccer'].includes(sportOf(k))&&k!=='yards';
+  $('scoreBar').hidden=k!=='boxScore';
+  $('openScores').hidden=k==='boxScore';
   const tabs=$('reachTabs');
   tabs.replaceChildren();tabs.className=k==='reach'?'tabs':'';
   if(k==='reach'){
@@ -134,6 +206,7 @@ function settings(){
   const title=field('Chart title',document.createElement('input'));title.id='chartName';
   title.placeholder=titleFor(config);title.value=config.title;title.maxLength=62;title.oninput=()=>{config.title=title.value;draw()};
   if(active!=='story')caption('note','Caption',88);
+  if(k==='boxScore'){scoreSettings(host,field);filtersUI();return}
   if(['bar','histogram','yards'].includes(k)){
     const b=document.createElement('input');b.type='checkbox';b.checked=config.showValues??true;config.showValues=b.checked;
     field('Show numbers',b);b.onchange=()=>{config.showValues=b.checked;draw()};
@@ -286,6 +359,7 @@ function filterText(){
 }
 function titleFor(c){
   if(c.title?.trim())return c.title.trim();
+  if(c.kind==='boxScore')return 'Box score'+(c.gameId?' · '+c.gameId:'');
   if(c.kind==='reach')return 'REACH! · '+reachMeasures[c.reachMetric||'median'];
   if(c.kind==='bar')return c.agg==='count'?'Attempts by '+c.category:(c.agg==='mean'?'Average ':'Total ')+c.value+' by '+c.category;
   if(['line','area'].includes(c.kind))return (c.average?'Average ':'')+c.y+' by '+c.x;
@@ -358,6 +432,10 @@ function renderView(frame){
   }
   if(active==='story'&&c.kind==='reach'&&data.length&&!data.some(r=>['hit_green','miss_green'].includes(r.outcome))){
     throw Error('No green targets in this step. The target map shows green hits and misses only.');
+  }
+  if(c.kind==='boxScore'){
+    c.onScores=syncGames;c.title=config.title;
+    if(!data.length){scoreGames=[];$('scoreGame').replaceChildren();$('scoreCount').textContent='No games'}
   }
   let spec;
   const output=renderSVG(data,{...c,onLabels:value=>{spec=value}});
@@ -672,7 +750,7 @@ function paintFrame(){
   }
   pinned=false;svg='';$('inspect').textContent=hint;
   try{svg=renderView(frame);$('plot').innerHTML=svg}
-  catch(e){labelEditor(null);$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
+  catch(e){if(config.kind==='boxScore')$('scoreDownload').disabled=$('scoreData').disabled=true;labelEditor(null);$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
   $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
 }
 $('orderBy').onchange=()=>{
@@ -779,7 +857,9 @@ const refreshWorkspace=setupWorkspace({
   },
   sample:name=>sets.get(name),
   download,
-  save(name,data,view){
+  save:saveData
+});
+function saveData(name,data,view){
     let label=name;
     for(let i=2;sets.has('local:'+label)||sets.has(label);i++)label=name+' ('+i+')';
     const id='local:'+label;
@@ -793,11 +873,11 @@ const refreshWorkspace=setupWorkspace({
       settings();draw();
     }
   }
-});
 setupCode(()=>filtered,download,error);
 const demo=new URLSearchParams(globalThis.location?.search).get('demo');
 $('source').value=demo==='playmakers'?'Playmakers':demo==='skyline'?'Football':'Basketball';
 load($('source').value);
 if(demo==='skyline'){setGoal('story');selectMode('skyline');library();settings();draw()}
+if(demo==='boxscore')$('openScores').onclick();
 
 refreshWorkspace();

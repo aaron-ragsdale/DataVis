@@ -1,4 +1,4 @@
-import {infer,escapeXML} from './charts.mjs';
+import {infer,escapeXML} from './charts.mjs?v=17';
 export const goals={
   results:['Results','Scores & consistency','cards'],
   compare:['Compare','Players & teams','groupBar'],
@@ -34,9 +34,9 @@ export function suggest(rows,sample='',sportOverride='auto'){
   }
   const x=has(/^(x|targetx|startx|ballx|landingx|shotx|locx|servex|bouncex|xcoordinate|xcoord|xposition|lon|longitude)$/i,numbers);
   const y=has(/^(y|targety|starty|bally|landingy|shoty|locy|servey|bouncey|ycoordinate|ycoord|yposition|lat|latitude)$/i,numbers);
-  const time=has(/^(session|sessionid|date|day|week|round|trial|trialid|attempt|rep|repetition|frame|seconds|timestamp|time|timems|elapsed|minute|sample|index)$/i);
+  const time=has(/^(game|gameid|match|matchid|session|sessionid|date|day|week|round|trial|trialid|attempt|rep|repetition|frame|seconds|timestamp|time|timems|elapsed|minute|sample|index)$/i);
   const group=has(/^(player|playerid|participant|participantid|athlete|athleteid|team|name|category|condition|drill|activity|stroke|playtype|type|label)$/i)||labels.find(c=>c!==time)||time||cols[0];
-  const metrics=numbers.filter(c=>![x,y,time,group].includes(c)&&!/^(id|index|playerid|sessionid)$/i.test(c));
+  const metrics=numbers.filter(c=>![x,y,time,group].includes(c)&&!/^(id|index|playerid|sessionid|game|quarter|half|set|match)$/i.test(c));
   const measure=has(/^success%$/i,metrics)||has(/^(score|points|speed|velocity|yards|distance|height|duration|accuracy|accuracy%|latency|angle|balance|power|jumpheight|reactiontimems|reps)/i,metrics)||metrics[0]||numbers.find(c=>c!==time)||numbers[0];
   const reach=['target_x','target_y','outcome','reaction_ms'].every(f=>cols.includes(f));
   const detected=reach?'':sample||(has(/tennis|stroke|serve|rally/i)?'Tennis':has(/basket|shot|points|hoop|made/i)?'Basketball':has(/yards|football|playtype/i)?'Football':has(/soccer|pitch|goal/i)?'Soccer':'');
@@ -53,6 +53,7 @@ export function suggest(rows,sample='',sportOverride='auto'){
     location:[...map,...(reach?['reach']:[]),'heat','scatter',...(metrics.length?['bubble']:[])],
     story:[...(reach?['reach']:[]),...(x&&y?[...map,'scatter','heat']:[]),'bar','number',...(measure?['cards','histogram']:[]),'donut']
   };
+  lists.results.push('boxScore');lists.compare.push('boxScore');
   if(measure)lists.results.push('histogram','box',...(numbers.length>=2?['scatter','trend','correlation']:[]));
   if(numbers.length<2)lists.location=[];
   const goal=x&&y?'location':time&&measure&&time!==measure?'progress':measure&&group!==measure&&labels.length?'compare':'results';

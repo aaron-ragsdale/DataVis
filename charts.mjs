@@ -1,7 +1,8 @@
+import {boxScores,scoreDefaults,scoreSVG} from './scores.mjs?v=17';
 // Pure SVG renderer shared by DataVis and OpenSportSense SDK.
 export const catalog={
   'Data charts':{bar:'Bar chart',line:'Line chart',area:'Area chart',scatter:'Scatter plot',bubble:'Bubble plot',histogram:'Histogram',box:'Box plot',donut:'Donut chart',treemap:'Treemap',cloud:'Word cloud',heat:'Heat map'},
-  'Numbers':{number:'Single number',cards:'Metric cards',profile:'Data profile'},
+  'Numbers':{number:'Single number',cards:'Metric cards',profile:'Data profile',boxScore:'Box score'},
   'Multiple variables':{multiLine:'Multi-line',groupBar:'Grouped bars',groupHorizontal:'Horizontal groups',stackBar:'Stacked bars',stackArea:'Stacked area',stream:'Streamgraph',combo:'Bar + line',radar:'Radar',venn:'Venn diagram',correlation:'Correlation matrix'},
   'More charts':{pie:'Pie chart',horizontal:'Horizontal bars',diverging:'Diverging bars',trend:'Scatter + trend',pictogram:'Pictogram',bullet:'Bullet graph',gantt:'Gantt chart',waterfall:'Waterfall',pyramid:'Pyramid',candle:'Candlestick'},
   'ReactionTimeCV':{reach:'Reaction heat map'},
@@ -129,6 +130,12 @@ export const reachMeasures={targets:'Target chart',relative:'Where were you fast
 export function renderSVG(rows,options={}){
   if(!Array.isArray(rows)||!rows.length)throw Error('No rows match. Change the filter or dataset.');
   const o={kind:'bar',bins:14,...infer(rows),...options},k=o.kind;
+  if(k==='boxScore'){
+    const games=boxScores(rows,o.scoreConfig||scoreDefaults(rows,o.sport));
+    const game=games.find(g=>g.id===o.gameId)||games[0];
+    o.onScores?.(games,game);
+    return scoreSVG(game,o,E);
+  }
   if(!Object.hasOwn(kinds,k))throw Error('Unknown chart type');
   const sport=sportOf(k),court=['Tennis','Basketball','Football','Soccer'].includes(sport),colors=Object.hasOwn(palettes,o.palette)?palettes[o.palette]:palettes.Lagoon;
   const bins=Math.min(50,Math.max(3,Math.round(+o.bins||14)));

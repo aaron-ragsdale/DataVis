@@ -13,6 +13,7 @@ export function icon(k){
   const spots=many(7,i=>dot([6,14,18,27,34,40,48][i],[34,19,28,12,23,15,6][i],k==='bubble'?[4,6,3,6,7,3,5][i]:3,colors[i%5]));
   let s;
   switch(k){
+    case 'boxScore':s=box(3,4,50,38,violet,5)+many(3,i=>box(7,14+i*9,42,6,i===2?mint:'white',2))+many(3,i=>box(21+i*10,13,2,26,violet,0));break;
     case 'bar':s=bars;break;
     case 'histogram':s=many(6,i=>box(2+i*9,40-[9,21,35,28,16,6][i],8,[9,21,35,28,16,6][i],i<3?violet:blue,1));break;
     case 'line':s=graph+dot(17,17,4,yellow)+dot(30,24,4,pink);break;

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=16"></head>
+<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=17"></head>
 <body>
 <header><div class="top">
 <div class="brand"><svg width="46" height="42" viewBox="0 0 46 42" aria-hidden="true"><rect x="1" y="15" width="12" height="25" rx="6" fill="#19bdce"/><rect x="17" y="2" width="12" height="38" rx="6" fill="#7950df"/><rect x="33" y="9" width="12" height="31" rx="6" fill="#fc7398"/><path d="M9 27Q23 42 37 27" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/></svg><h1>Data<span>Vis</span></h1></div>
@@ -21,9 +21,10 @@
 <option value="general">No sport</option>
 <option>Basketball</option><option>Football</option><option>Soccer</option><option>Tennis</option>
 </select></label>
-<p id="why"></p><nav id="library" aria-label="Charts"></nav></aside>
+<button id="openScores">Create box score</button><p id="why"></p><nav id="library" aria-label="Charts"></nav></aside>
 <section class="stage">
 <div class="bar"><span id="badge"></span><div><button id="keep">＋ Add to my charts</button><button id="svg" title="Save as a scalable drawing">SVG ↓</button> <button id="png" title="Save as a picture">PNG ↓</button></div></div>
+<div id="scoreBar" hidden><select id="scoreGame" aria-label="Select one game"></select><span id="scoreCount"></span><button id="scoreDownload">Game CSV ↓</button><button id="scoreData">Edit totals · all games</button></div>
 <section class="filters"><div class="bar"><button id="addFilter">＋ Filter</button><span id="size"></span><button id="clear" hidden>Clear filters</button></div><div id="filters"></div></section>
 <section id="player" hidden aria-label="Animate chart">
 <div class="storyOptions">
@@ -91,7 +92,12 @@ strong { color: #08796b; }</textarea></label>
 <main id="prep" hidden aria-labelledby="prepTitle">
 <div class="prepTop"><div><h2 id="prepTitle" tabindex="-1">Data workspace</h2><p id="origin"></p></div>
 <button id="prepSubset">Use filtered rows</button><button id="prepNew">＋ Blank table</button>
+<button class="accent" id="buildScores">Create box score →</button>
 <button id="prepClose">← Back to charts</button></div>
+<section id="scoreEntry">
+<label>Enter sports stats<select id="scoreTemplate"><option>Basketball</option><option>Basketball shots</option><option>Football</option><option>Soccer</option><option>Tennis</option><option>Other</option></select></label>
+<p>Enter one row per player per period. For Basketball shots, enter one shot per row with Made or Miss and its value.</p>
+<button id="newScores">Start blank score sheet</button></section>
 <div class="prepBody">
 <section class="prepTools">
 <label>Table tools
@@ -134,4 +140,4 @@ strong { color: #08796b; }</textarea></label>
 <p id="destination"></p><button id="prepCsv">CSV ↓</button><button class="accent" id="prepSend">Save &amp; visualize →</button></div>
 <p class="prepFoot">Copies stay in this tab until refresh. Download a CSV to keep your work. Calculations are snapshots. Recalculate after changing inputs.</p>
 </main>
-<script type="module" src="app.mjs?v=16"></script></body></html>
+<script type="module" src="app.mjs?v=17"></script></body></html>

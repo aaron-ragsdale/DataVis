@@ -103,3 +103,15 @@ Run node test-prepare.mjs for table operations and node test-app.mjs for guided 
 Open the [Data workspace](https://aaron-ragsdale.github.io/DataVis/#data) or use the button beside My data. This full-page view shares the current tab's datasets. Use Back to charts to leave a draft and reopen it with the same source. Switching datasets or refreshing replaces that draft.
 
 Choose **＋ Add column → Formula**, name your stat, then insert columns and operators or type an equation. For the Basketball sample, try `[points] * [Success %] / 100`. The preview uses the first three rows on the current page. Click **Create calculated column** to apply it to the entire table. Use **Type values** for manual entry. Click any table cell to edit it. Select **Save & visualize** to open the copy in Charts.
+
+### Game box scores
+
+[Open a basketball box score](https://aaron-ragsdale.github.io/DataVis/?demo=boxscore)
+
+Choose **Create box score** beside the chart picker to summarize the current filtered table. Or open the [Data workspace](https://aaron-ragsdale.github.io/DataVis/#data), choose a sport under **Enter sports stats**, and start a blank score sheet. Add rows, then choose **Create box score** above the table. Use a unique game or match ID. With no ID column the table represents a single game.
+
+- **Basketball shots** uses one attempt per row. Enter game, quarter, team, player, result (Made or Miss) and shot value in points. Only makes score. A missing value on a make leaves that point total unknown. Shot % includes all recorded attempts. 3PM and 3PA require shot values on misses as well.
+- **Basketball** accepts player totals for each quarter or the entire game. Enter makes, misses and actual points earned. Include zeros where appropriate. Never mix game totals with the period rows they summarize. Shooting percentage uses combined counts. The sample includes six games with four quarters each.
+- **Football**, **Soccer** and **Tennis** use quarters, halves and sets. Choose **Other** for custom columns. Check the field mappings and use **More stats to total** to choose additive measures. Exclude rates, IDs and cumulative snapshots. Event counts show up to eight distinct event types per game.
+
+Select a game above the visualization. Save the score sheet as SVG or PNG, or use **Game CSV** for player totals (team totals if there are no players). **Edit totals · all games** opens a separate table with one row per player per team per game, avoiding duplicate subtotals. Run node test-scores.mjs for scoring checks.

@@ -1,5 +1,6 @@
+import {templates as scoreTemplates,scoreDefaults} from './scores.mjs?v=17';
 import {transform,csv,ref,formula} from './prepare.mjs?v=15';
-import {kinds,escapeXML as E} from './charts.mjs?v=15';
+import {kinds,escapeXML as E} from './charts.mjs?v=17';
 const $=id=>document.getElementById(id);
 const help={
   trim:'Remove spaces around text. “Avery ” and “Avery” will group together.',
@@ -21,6 +22,7 @@ const lessons={
   fit:'1. Load Movement. 2. Fit jump height against session. Look at the slope in cm per session. 3. Visualize the fitted line. Try a histogram of predicted_cm_residual to see how far jumps fell from the line.'
 };
 export function guide(kind){
+  if(kind==='boxScore')return 'Keep game, period, team and player. Enter either attempts with results or totals. Drop subtotal rows. Give each game a unique ID.';
   if(kind==='reach')return 'Keep target_x, target_y, outcome and reaction_ms. Keep misses even when they have no time. Only timed hits contribute to speed.';
   if(kind==='basketball'||kind==='zones')return 'One row per attempt. Keep X, Y and a made/miss field. Match units to the court and keep misses for accuracy.';
   if(kind==='heat'||kind.endsWith('Heat')||['football','soccer','serve','tennis'].includes(kind))return 'Keep two numeric coordinates per event. Remove unusable coordinates and match the units. Repeated locations contribute to density.';
@@ -187,7 +189,7 @@ export function setupWorkspace({current,sample,save,download}){
     if(next.data.length>100000)throw Error('Use up to 100,000 rows.');
     remember();
     if(reset)page=0;
-    draft={origin:draft.origin,...next};
+    draft={scoreSport:draft.scoreSport,origin:draft.origin,...next};
     if(draft.view){$('guideType').value=draft.view.kind;$('guideType').onchange()}
     status(next.note);paint();
   }
@@ -208,13 +210,14 @@ export function setupWorkspace({current,sample,save,download}){
     const key=cols()[+col],data=draft.data.slice();
     remember();
     data[row]={...data[row],[key]:e.target.value};
-    draft={origin:draft.origin,data,note:'Cell updated. Existing calculations stay fixed.'};
+    draft={scoreSport:draft.scoreSport,origin:draft.origin,data,note:'Cell updated. Existing calculations stay fixed.'};
     stats();status(draft.note);
     const heading=$('sheet').querySelectorAll('th small')[+col];
     heading.textContent=columnInfo(key);preview();
   };
   $('addRow').onclick=run(()=>{
-    change({data:[...draft.data,Object.fromEntries(cols().map(k=>[k,'']))],note:'Type in the last row.'},false);
+    const previous=draft.data.at(-1);
+    change({data:[...draft.data,Object.fromEntries(cols().map(k=>[k,['game','quarter','period','half','match','set','team'].includes(k)?previous[k]:'']))],note:'Type in the last row.'},false);
     page=Math.floor((draft.data.length-1)/size);paint();
     $('sheet').querySelector('tbody tr:last-child input').focus();
   });
@@ -233,14 +236,24 @@ export function setupWorkspace({current,sample,save,download}){
       if(op==='add')sheet.querySelector('tbody tr:first-child td:last-child input')?.focus();
     }
   });
+  $('newScores').onclick=()=>{
+    const kind=value('scoreTemplate'),shots=kind==='Basketball shots';
+    const fields=shots?['game','quarter','team','player','result','points']:scoreTemplates[kind];
+    const data=[Object.fromEntries(fields.map(k=>[k,['game','quarter','half','match','set','period'].includes(k)?1:'']))];
+    change({data,origin:kind,scoreSport:shots?'Basketball':kind,note:shots?'Enter Made or Miss and a shot value for each attempt.':'Enter one row per player per period. Use Add row for the next entry. Keep each game ID unique.'});
+    $('datasetName').value=kind+' stats';
+    $('operation').value='add';$('operation').onchange();
+    $('guideType').value='boxScore';$('guideType').onchange();
+    $('sheet').scrollIntoView?.({block:'nearest'});
+  };
   $('prepNew').onclick=()=>{
-    change({data:[{player:'',session:'',score:''}],origin:'Blank table',note:'Type into cells, rename headers or add more columns.'});
+    change({data:[{player:'',session:'',score:''}],origin:'Blank table',scoreSport:null,note:'Type into cells, rename headers or add more columns.'});
     $('datasetName').value='My table';$('operation').value='rename';$('operation').onchange();
   };
-  $('prepSubset').onclick=()=>change({data:filtered,origin:source+' filtered',note:'Started from the chart’s matching rows.'});
+  $('prepSubset').onclick=()=>change({data:filtered,scoreSport:null,origin:source+' filtered',note:'Started from the chart’s matching rows.'});
   $('startLesson').onclick=()=>{
     const id=value('recipe'),points=id==='points',origin=points?'Basketball':'Movement';
-    change({origin,data:sample(origin),note:lessons[id]});
+    change({origin,scoreSport:null,data:sample(origin),note:lessons[id]});
     $('datasetName').value={points:'Scoring by player',jump:'Jumps by session',fit:'Jump predictions'}[id];
     $('operation').value=points?'formula':id==='fit'?'fit':'summary';
     $('prepKey').value=points?'player':'session';$('prepY').value=points?'points':'jump_height_cm';
@@ -250,12 +263,16 @@ export function setupWorkspace({current,sample,save,download}){
     tools();
   };
   $('prepCsv').onclick=run(()=>download((value('datasetName').trim()||'table')+'.csv',new Blob([csv(draft.data)],{type:'text/csv;charset=utf-8'})));
-  $('prepSend').onclick=run(()=>{
+  function send(box){
+
     const name=value('datasetName').trim();
     if(!name)throw Error('Give the copy a name.');
-    save(name,draft.data,draft.view);
+    const view=box?{kind:'boxScore',scoreConfig:scoreDefaults(draft.data,draft.scoreSport)}:draft.view;
+    save(name,draft.data,view);
     draft=null;history=[];navigate(false);
-  });
+  }
+  $('prepSend').onclick=run(()=>send(false));
+  $('buildScores').onclick=run(()=>send(true));
   function openDraft(){
     const info=current();
     filtered=info.filtered;source=info.title;
@@ -265,6 +282,8 @@ export function setupWorkspace({current,sample,save,download}){
       $('datasetName').value=source+' copy';
       $('operation').value='formula';$('expression').value='';$('operation').onchange();
     }
+    const sport=scoreDefaults(info.rows).sport;
+    $('scoreTemplate').value=draft.scoreSport||sport;
     $('guideType').value=info.kind;$('guideType').onchange();
     paint();status(draft.note);
   }
