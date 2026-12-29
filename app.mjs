@@ -1,11 +1,13 @@
-import {templates,buildMovie} from './motion.mjs?v=11';
+import {skyline} from './skyline.mjs?v=13';
+import {templates as baseTemplates,buildMovie} from './motion.mjs?v=11';
 import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=11';
 import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=11';
 import {sample,parse} from './data.mjs?v=6';
-import {setupCode} from './code.mjs';
+import {setupCode} from './code.mjs?v=13';
+const templates={...baseTemplates,skyline:'3D skyline'};
 const $=id=>document.getElementById(id);
 import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=9';
-import {icon} from './icons.mjs?v=8';
+import {icon} from './icons.mjs?v=13';
 palettes.Play=['#7751dc','#069fca','#e7517e','#12ad88','#ef981b','#4352ae'];
 const sets=new Map(),names=['Basketball','Tennis','Football','Soccer','Training','Performance','Movement'];
 for(const name of names){
@@ -345,14 +347,14 @@ function defaultScope(key){
 }
 function setupSteps(){
   const key=$('orderBy').value;
-  steps=timeline(filtered,key);
+  steps=mode==='skyline'?Array.from({length:7},(_,i)=>({name:i===0?'Build':i===6?'Finish':'Stage '+i,rows:[]})):timeline(filtered,key);
   const prior=measure?.label;
   choices=measures(filtered,plan.numbers,key);
   const index=frameKey?Math.max(0,choices.findIndex(c=>c.label===prior)):0;
   options('watch',choices.map((c,i)=>[String(i),c.label]),String(index));
   $('position').max=Math.max(1,steps.length);
-  $('position').value=1;
-  $('position').disabled=$('playRows').disabled=steps.length<2;
+  $('position').value=mode==='skyline'?steps.length:1;
+  $('restartMovie').disabled=$('position').disabled=$('playRows').disabled=steps.length<2;
   $('firstStep').textContent=steps[0]?.name||'';
   $('lastStep').textContent=steps.length>1?steps.at(-1).name:'';
   $('orderHint').textContent=key?'Grouped by '+key.replaceAll('_',' ')+' · Equal time per step':
@@ -374,6 +376,9 @@ let mode='',movie=null,animation=null,position=0;
 function selectMode(next,reset=false){
   pauseRows();
   mode=next;
+  position=0;
+  frameKey=reset?null:'switch';
+  $('mapExample').hidden=true;
   $('workspace').dataset.motion=mode;
   $('workspace').dataset.story=String(active==='story');
   if(active!=='story')return;
@@ -389,6 +394,8 @@ function selectMode(next,reset=false){
     const result=cols.find(c=>/^(result|made|outcome|success|hit|shotmadeflag)$/i.test(c))||'';
     options('verdict',[['','Unclassified'],...cols.map(c=>[c,c])],result);
     const pairs=plan.numbers.map(c=>[c,c]);
+    const height=plan.numbers.find(k=>/^(assists|score|speed|yards|reaction_ms|jump_height_cm|points)$/i.test(k))||plan.measure||plan.numbers[0];
+    options('heightKey',pairs,height);
     options('mx',pairs,plan.x||plan.numbers[0]||'');
     options('my',pairs,plan.y||plan.numbers[1]||'');
     const screen=plan.lists.location.includes('reach');
@@ -399,15 +406,23 @@ function selectMode(next,reset=false){
   }
   const missing=plan.numbers.length<2;
   $('templates').innerHTML=Object.entries({...templates,classic:'Chart playback'}).map(([id,name])=>{
-    const disabled=missing&&['shots','heat'].includes(id);
-    const art={bars:'horizontal',lines:'multiLine',shots:'basketball',heat:'heat',classic:'story'}[id];
-    return '<button data-template="'+id+'" aria-pressed="'+((mode||'classic')===id)+'" '+(disabled?'disabled title="Needs two numeric coordinates"':'')+'>'+icon(art)+'<span>'+name+'</span></button>';
+    const disabled=id==='skyline'?!plan.numbers.length:missing&&['shots','heat'].includes(id);
+    const art={bars:'horizontal',lines:'multiLine',shots:'basketball',heat:'heat',skyline:'skyline',classic:'story'}[id];
+    return '<button data-template="'+id+'" aria-pressed="'+((mode||'classic')===id)+'" '+(disabled?'disabled title="Needs numeric data"':'')+'>'+icon(art)+'<span>'+name+'</span></button>';
   }).join('');
 }
 $('templates').onclick=e=>{
   const item=e.target.closest('button');if(!item||item.disabled)return;
-  selectMode(item.dataset.template==='classic'?'':item.dataset.template);
+  const next=item.dataset.template==='classic'?'':item.dataset.template;
+  const resume=animation!==null||timer!==null;
+  selectMode(next);
   library();settings();draw();
+  if(resume&&!$('playRows').disabled)$('playRows').onclick();
+};
+$('mapExample').onclick=()=>{
+  const next=mode;
+  $('source').value='Basketball';load('Basketball');setGoal('story');
+  selectMode(next);library();settings();draw();
 };
 function prepareMovie(){
   movie=null;
@@ -416,37 +431,43 @@ function prepareMovie(){
     options('watch',choices.map((c,i)=>[String(i),total&&!c.unit?c.label.replace(/^Mean /,'Total '):c.label]),$('watch').value);
   }
   if(!mode)return;
-  const spatial=['heat','shots'].includes(mode);
+  const spatial=['heat','shots'].includes(mode),sky=mode==='skyline';
+  $('heightLabel').hidden=$('spinLabel').hidden=!sky;
+  $('mapExample').hidden=true;
   $('badge').textContent=templates[mode];
   $('mapSettings').hidden=!spatial;
   $('verdictLabel').hidden=mode!=='shots';
-  $('cameraSettings').hidden=mode!=='heat';
-  $('raceSettings').hidden=spatial;
+  $('cameraSettings').hidden=mode!=='heat'&&!sky;
+  $('raceSettings').hidden=spatial||sky;
   $('rankLabel').hidden=mode!=='bars';
   $('aggregate').disabled=!!(measure.count||measure.unit);
   $('aggregateLabel').hidden=$('aggregate').disabled;
   $('watchLabel').hidden=spatial;
   $('orderHint').textContent=($('orderBy').value?'Equal steps by '+$('orderBy').value:'File order · No time scale')+
     ({bars:' · Bars move between measured ranks.',lines:' · Lines follow each group over time.',heat:' · Taller columns mean more events.',shots:' · Gold marks the latest attempt.'})[mode];
+  if(sky)$('orderHint').textContent='Each tower is one row. Heights rise in file order. Drag to spin.';
   const x=$('mx').value,y=$('my').value;
   try{
     if(spatial&&(!x||!y||x===y))throw Error('Choose two different numeric coordinates.');
-    movie=buildMovie(steps,{kind:mode,total:$('scope').value==='total',measure,group:$('racer').value,
+    if(spatial&&source==='Playmakers'&&x==='year'&&y==='assists')throw Error('Playmakers has assists by year but no court locations. Choose a table with X and Y positions.');
+    movie=sky?skyline(filtered,$('heightKey').value):buildMovie(steps,{kind:mode,total:$('scope').value==='total',measure,group:$('racer').value,
       sum:!$('aggregate').disabled&&$('aggregate').value==='sum',low:$('rank').value==='low',
       order:$('orderBy').value?'By '+$('orderBy').value+' · Equal steps':'',
       x,y,result:$('verdict').value,sport:$('surface').value,units:$('coords').value});
-  }catch(e){$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
+  }catch(e){$('mapExample').hidden=!spatial;$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
   $('recordStatus').textContent='';
   $('playRows').disabled=!movie||steps.length<2;
   $('record').disabled=$('playRows').disabled;
+  $('restartMovie').disabled=$('playRows').disabled;
 }
 function movieOptions(){
-  return {yaw:+$('yaw').value,tilt:+$('tilt').value,title:$('movieTitle').value.trim(),caption:config.note,filter:filterText()};
+  return {spin:$('spin').checked,yaw:+$('yaw').value,tilt:+$('tilt').value,title:$('movieTitle').value.trim(),caption:config.note,filter:filterText()};
 }
 function movieFrame(p){
   position=p;
   const i=Math.max(0,Math.floor(p));
   $('position').value=i+1;
+  if(animation===null)$('playRows').textContent=i===steps.length-1&&steps.length>1&&movie?'↻ Replay':'▶ Play';
   $('rowCount').textContent=steps.length?(i+1)+' of '+steps.length:'0 of 0';
   $('position').setAttribute('aria-valuetext',steps[i]?.name||'');
   $('previous').disabled=i<=0;
@@ -454,26 +475,45 @@ function movieFrame(p){
   svg=movie?movie(p,movieOptions()):'';
   if(svg)$('plot').innerHTML=svg;
   $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
-  $('inspect').textContent=mode==='heat'?'Hover over a column for its count.':steps.length===1?'One step available. Choose another time field or File order.':'';
+  $('inspect').textContent=mode==='skyline'?'Drag to rotate. Hover over a tower to see its row and value.':mode==='heat'?'Hover over a column for its count.':steps.length===1?'One step available. Choose another time field or File order.':'';
 }
-for(const id of ['mx','my','verdict','surface','coords','aggregate','rank','racer']){
+for(const id of ['heightKey','mx','my','verdict','surface','coords','aggregate','rank','racer']){
   $(id).onchange=()=>{pauseRows();prepareMovie();paintFrame()};
 }
-for(const id of ['yaw','tilt','movieTitle'])$(id).oninput=()=>{pauseRows();movieFrame(position)};
+let drag=null;
+$('plot').onpointerdown=e=>{
+  if(mode!=='skyline'||!movie||recording)return;
+  const angle=+$('yaw').value+($('spin').checked?position*.20*180/Math.PI:0);
+  drag={x:e.clientX,angle,id:e.pointerId};
+  $('spin').checked=false;
+  $('plot').setPointerCapture(e.pointerId);
+  rotate(e);
+};
+function rotate(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  $('yaw').value=((drag.angle+(e.clientX-drag.x)*.45+180)%360+360)%360-180;
+  movieFrame(position);
+}
+$('plot').onpointermove=rotate;
+$('plot').onpointerup=$('plot').onpointercancel=$('plot').onlostpointercapture=()=>{drag=null};
+for(const id of ['yaw','tilt','movieTitle','spin'])$(id).oninput=()=>{pauseRows();movieFrame(position)};
 function playMovie(){
   if(animation!==null){pauseRows();return}
   if(!movie||steps.length<2)return;
   const intro=mode==='shots'&&steps[0].rows.length>1?-1:0;
   const start=position===0||position>=steps.length-1?intro:position;
-  const time=performance.now(),duration=+$('pace').value;
+  const time=performance.now(),duration=+$('pace').value||1500;
+  const run=++generation;
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('playRows').textContent='Ⅱ Pause';
   let last=-100;
   function animate(now){
+    if(run!==generation)return;
     const p=Math.min(steps.length-1,start+Math.max(0,now-time)/duration);
     if(now-last>=32||p===steps.length-1){
       const base=Math.floor(p),u=Math.min(1,(p-base)/.78);
-      movieFrame(reduce?Math.max(0,base):Math.min(steps.length-1,base+u));
+      try{movieFrame(reduce?Math.max(0,base):mode==='skyline'?p:Math.min(steps.length-1,base+u))}
+      catch(e){pauseRows();error(e.message);return}
       last=now;
     }
     if(p>=steps.length-1)return pauseRows();
@@ -518,7 +558,7 @@ $('record').onclick=async()=>{
     while(!stopRecording){
       const elapsed=performance.now()-start;
       const p=Math.max(-intro,Math.min(last,(elapsed-500)/pace-intro)),base=Math.floor(p);
-      await drawVideo(base+Math.min(1,(p-base)/.78));
+      await drawVideo(mode==='skyline'?p:base+Math.min(1,(p-base)/.78));
       status.textContent='Recording '+Math.round(100*(p+intro)/(last+intro))+'% · Keep this tab open';
       if(elapsed>(last+intro)*pace+1300)break;
       await new Promise(resolve=>setTimeout(resolve,28));
@@ -535,9 +575,11 @@ $('record').onclick=async()=>{
     recording=false;controls.forEach(el=>el.disabled=false);button.textContent='Save video';
   }
 };
+let generation=0;
 function pauseRows(){
+  generation++;
   if(animation!==null){cancelAnimationFrame(animation);animation=null}
-  clearTimeout(timer);timer=null;$('playRows').textContent='▶ Play';
+  clearTimeout(timer);timer=null;$('playRows').textContent=mode&&steps.length>1&&position>=steps.length-1?'↻ Replay':'▶ Play';
 }
 function paintFrame(){
   if(mode)return movieFrame(Math.max(0,+$('position').value-1));
@@ -583,6 +625,10 @@ $('position').oninput=()=>{pauseRows();paintFrame()};
 $('previous').onclick=()=>{pauseRows();$('position').value=Math.max(1,+$('position').value-1);paintFrame()};
 $('next').onclick=()=>{pauseRows();$('position').value=Math.min(steps.length,+$('position').value+1);paintFrame()};
 $('sceneCaption').oninput=()=>{pauseRows();config.note=$('sceneCaption').value;mode?movieFrame(position):paintFrame()};
+$('restartMovie').onclick=()=>{
+  pauseRows();$('position').value=1;paintFrame();
+  if(!$('playRows').disabled)$('playRows').onclick();
+};
 $('playRows').onclick=()=>{
   if(mode)return playMovie();
   if(timer!==null)return pauseRows();
@@ -667,5 +713,6 @@ $('endStory').onclick=()=>$('presentation').close();
 $('report').onclick=()=>download('My-charts.html',new Blob([report(saved)],{type:'text/html'}));
 setupCode(()=>filtered,download,error);
 const demo=new URLSearchParams(globalThis.location?.search).get('demo');
-$('source').value=demo==='playmakers'?'Playmakers':'Basketball';
+$('source').value=demo==='playmakers'?'Playmakers':demo==='skyline'?'Football':'Basketball';
 load($('source').value);
+if(demo==='skyline'){setGoal('story');selectMode('skyline');library();settings();draw()}

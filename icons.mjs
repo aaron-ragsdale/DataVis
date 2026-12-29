@@ -35,6 +35,7 @@ export function icon(k){
     case 'pictogram':s=many(3,i=>dot(11+i*17,10,6,colors[i])+box(4+i*17,18,14,21,colors[i],6));break;
     case 'pyramid':s='<path d="M28 3L52 42H4Z" fill="'+violet+'"/><path d="M28 3L44 29H12Z" fill="'+mint+'"/><path d="M28 3L36 16H20Z" fill="'+yellow+'"/>';break;
     case 'waterfall':case 'diverging':s=many(4,i=>box(4+i*13,k==='waterfall'?28-i*8:i%2?23:6,10,15,i%2?pink:violet));break;
+    case 'skyline':s=many(5,i=>box(3+10*i,40-[12,28,36,19,30][i],8,[12,28,36,19,30][i],['#25cda2','#0c9587'][i%2],1))+stroke('M2 41H53',ink,2);break;
     case 'story':
       s=box(3,5,50,36,ink,8)+box(7,9,42,28,violet,5)+
         many(4,i=>box(10+i*10,6,6,3,yellow,1)+box(10+i*10,37,6,3,yellow,1))+

@@ -224,3 +224,54 @@ for(const kind of ['bars','lines']){
  assert.notEqual(draw(1),draw(.5));
 }
 console.log('Animation templates, year playback, interpolation, replay, escaping and rotation passed');
+
+import {skyline,starter} from './skyline.mjs';
+const towers=skyline([{v:8},{v:0},{v:-2},{v:''}],'v');
+assert.doesNotMatch(towers(2),/NaN|undefined|Infinity/);
+assert.match(towers(2),/3 bars/);
+assert.notEqual(towers(2),towers(2,{yaw:90}));
+assert.match(towers(2,{title:'<unsafe>'}),/&lt;unsafe&gt;/);
+assert.throws(()=>skyline([{v:''}],'v'));
+new Function('data','root',starter);
+const finish=()=>{
+  assert.equal(typeof pending,'function');
+  pending(performance.now()+1000000);
+  assert.equal(pending,null);
+  assert.match(elem('playRows').textContent,/Replay/);
+};
+elem('source').onchange({target:{value:'Playmakers'}});
+elem('playRows').onclick();finish();
+elem('playRows').onclick();finish();
+selectTemplate('lines');
+assert.match(elem('plot').innerHTML,/Year 2018/);
+elem('playRows').onclick();finish();
+selectTemplate('heat');
+assert.match(elem('plot').innerHTML,/no court locations/);
+elem('mapExample').onclick();
+assert.equal(elem('playRows').disabled,false);
+for(const template of ['bars','lines','shots','heat','skyline']){
+  selectTemplate(template);
+  assert.equal(elem('playRows').disabled,false);
+  elem('playRows').onclick();
+  const f=pending;
+  f(performance.now()+900);
+  assert.match(elem('plot').innerHTML,/^<svg/);
+  finish();
+  elem('playRows').onclick();finish();
+  elem('restartMovie').onclick();finish();
+}
+elem('plot').setPointerCapture=()=>{};
+const beforeSpin=elem('plot').innerHTML;
+elem('plot').onpointerdown({clientX:10,pointerId:1});
+elem('plot').onpointermove({clientX:150,pointerId:1});
+elem('plot').onpointerup();
+assert.notEqual(elem('plot').innerHTML,beforeSpin);
+elem('playRows').onclick();
+const stale=pending;
+selectTemplate('bars');
+const fresh=pending;
+assert.notEqual(stale,fresh);
+stale(performance.now()+500);
+assert.equal(pending,fresh);
+finish();
+console.log('Repeated playback, restart, template switching, drag rotation and stale frames passed');

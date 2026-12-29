@@ -195,3 +195,7 @@ footer{padding:16px 0 28px;font-size:12px}
 #player [hidden],#movieSettings [hidden]{display:none!important}
 #workspace[data-story=true] .bar>div{flex-wrap:wrap}
 #workspace[data-story=true] #inspect:empty{display:none}
+#workspace[data-motion=skyline] .storyOptions{display:none}
+#workspace[data-motion=skyline] #plot{cursor:grab;touch-action:none}
+#workspace[data-motion=skyline] #plot:active{cursor:grabbing}
+#mapExample{background:#fff3c4;margin-bottom:12px}

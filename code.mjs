@@ -1,4 +1,6 @@
+import {starter as skylineStarter} from './skyline.mjs?v=13';
 const starters={
+  '3D skyline':['',skylineStarter],
   JavaScript:['',`const title = document.createElement('strong')
 title.textContent = data.length + ' matching rows'
 root.append(title)

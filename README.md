@@ -75,3 +75,9 @@ Faster or slower? compares each zone’s median to the median across all visible
 - 3D heat map uses a projected 8 × 8 grid. Rotate or tilt the camera. Column height shows event counts with a common scale across steps. The surface is a reference for the coordinate system. No physical depth is inferred.
 - Changes between measurements are visual interpolations. File order has no elapsed time scale. Choose Chart playback for the original chart library and metric timeline.
 - Save video records one silent pass in real time from the beginning using the current speed, filters and view. Keep the tab visible. Browser recording support determines WebM or MP4 availability. SVG and PNG export the current frame.
+
+### 3D skyline and replay
+
+[Try the skyline](https://aaron-ragsdale.github.io/DataVis/?demo=skyline). Choose Height to map any numeric column to the first 144 filtered rows. Towers rise in file order. The build stages are presentation time, independent of recorded timestamps. The floor is zero or the lowest negative value. Gray tiles indicate missing measurements. Drag to take over rotation, or use Rotate, Tilt and Auto-rotate. For an editable version, choose 3D skyline under Code workspace and run the starter.
+
+Replay starts again after the last frame. The circular arrow restarts immediately. Switching animation templates resets playback and continues automatically if the player was running. The fictional Playmakers table has no shot coordinates. Pick the basketball sample for positional animations.
