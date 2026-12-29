@@ -59,3 +59,7 @@ Run `node test.mjs` and `node test-app.mjs` for the renderer, statistics and sim
 Open a REACH! rounds JSON export or an event table with target_x, target_y, outcome and reaction_ms. The location view maps target centers onto the 960 × 540 game screen with the origin at top left. Filter by round or session to separate conditions. Uploaded files start with all rows selected.
 
 Median and mean use positive times from hit_green events. Hit rate uses hit_green divided by hit_green plus miss_green. Red events and invalid coordinates are excluded. Hand filters may exclude misses without a recorded hand. Change Map color to compare timing, hit rate, green target counts or misses. Use larger zones for sparse rounds.
+
+Use Target chart for individual hits and misses. Green circles beat the median of the filtered timed hits, indigo circles are at or above it and red crosses mark misses. Tap a marker for details. In rounds of up to 100 events, small leader lines separate crowded markers and times appear where space permits.
+
+Faster or slower? compares each zone’s median to the median across all visible timed hits. The 100 ms color boundary is a visual aid. Check the counts before comparing zones. The basketball shot chart also uses green circles for makes and red crosses for misses when a shot result column is mapped.

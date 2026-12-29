@@ -1,9 +1,9 @@
-import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=5';
-import {sample,parse} from './data.mjs?v=5';
+import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=6';
+import {sample,parse} from './data.mjs?v=6';
 import {setupCode} from './code.mjs';
 const $=id=>document.getElementById(id);
-import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=5';
-import {icon} from './icons.mjs?v=5';
+import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=6';
+import {icon} from './icons.mjs?v=6';
 palettes.Play=['#7751dc','#069fca','#e7517e','#12ad88','#ef981b','#4352ae'];
 const sets=new Map(),names=['Basketball','Tennis','Football','Soccer','Training','Performance','Movement'];
 for(const name of names){
@@ -86,6 +86,17 @@ $('all').onclick=()=>{showAll=true;library()};
 $('library').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.kind)};
 function settings(){
   const k=config.kind,cols=Object.keys(rows[0]),court=['Tennis','Basketball','Football','Soccer'].includes(sportOf(k))&&k!=='yards';
+  const tabs=$('reachTabs');
+  tabs.replaceChildren();tabs.className=k==='reach'?'tabs':'';
+  if(k==='reach'){
+    for(const [key,label] of [['targets','Target chart'],['relative','Faster or slower?'],['median','Heat map']]){
+      const button=document.createElement('button');
+      button.textContent=label;
+      button.setAttribute('aria-pressed',String(key==='median'?!['targets','relative'].includes(config.reachMetric):key===config.reachMetric));
+      button.onclick=()=>{config.reachMetric=key;settings();draw()};
+      tabs.append(button);
+    }
+  }
   const host=$('settings');host.replaceChildren();
   function field(label,el,parent=host){
     const l=document.createElement('label');l.append(label,el);parent.append(l);return el;
@@ -107,15 +118,23 @@ function settings(){
   }
   function measure(){select('Measure','agg',['count','sum','mean']);config.reduce=config.agg==='mean'?'mean':'sum';if(config.agg!=='count')select('Value','value')}
   if(k==='reach'){
+    if(config.reachMetric==='targets'){
+      const labels=field('Show times in open space',document.createElement('input'));
+      labels.type='checkbox';labels.checked=config.targetLabels!==false;
+      labels.onchange=()=>{config.targetLabels=labels.checked;draw()};
+    }else{
+    if(config.reachMetric!=='relative'){
     const mode=field('Map color',document.createElement('select'));
-    for(const [key,name] of Object.entries(reachMeasures))mode.add(new Option(name,key));
+    for(const [key,name] of Object.entries(reachMeasures))if(!['targets','relative'].includes(key))mode.add(new Option(name,key));
     mode.value=config.reachMetric||'median';
     mode.onchange=()=>{config.reachMetric=mode.value;draw()};
+    }
     const grid=field('Screen zones',document.createElement('select'));
     for(const n of [3,4,6])grid.add(new Option(n+' × '+(n===6?4:3),n));
     grid.value=config.grid||3;grid.onchange=()=>{config.grid=+grid.value;draw()};
+    }
     const note=document.createElement('p');
-    note.textContent='960 × 540 game screen. Times use successful green hits only. Gray cells have no value. A hand filter removes misses without a recorded hand.';
+    note.textContent=(config.reachMetric==='targets'?'Tap a target for its time and hand. Labels hide when crowded or above 100 targets. ':config.reachMetric==='relative'?'Each zone compares its median with the median of all visible timed hits. ':'')+'960 × 540 game screen. Times use successful green hits only. Gray cells have no value. A hand filter removes misses without a recorded hand.';
     host.append(note);
   }else if(k==='profile'){
     const pages=Math.ceil(cols.length/9);
@@ -168,6 +187,7 @@ function settings(){
     }
     if(k==='bubble')select('Bubble size','value');
     if(k==='zones')select('Shot result','made');
+    if(k==='basketball')select('Shot result','made',cols,'Use group colors');
     if(court){
       select('Coordinates','units',['normalized','percent','native']);
       const hint=document.createElement('p');
