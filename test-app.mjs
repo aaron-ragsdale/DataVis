@@ -80,3 +80,27 @@ elem('reachTabs').children[1].onclick();
 assert.match(elem('plot').innerHTML,/Where were you faster/);
 elem('reachTabs').children[2].onclick();
 assert.match(elem('plot').innerHTML,/Median reaction time/);
+
+elem('source').onchange({target:{value:'Basketball'}});
+assert.match(elem('tiles').innerHTML,/Where did it happen/);
+assert.equal(elem('autoSport').textContent,'Auto · Basketball');
+assert.equal(elem('sportPicker').hidden,false);
+for(const [sport,first] of Object.entries({Tennis:'tennisHeat',Football:'football',Soccer:'soccer',general:'heat',Basketball:'basketball',auto:'basketball'})){
+  elem('sportChoice').value=sport;
+  elem('sportChoice').onchange();
+  assert.equal(elem('library').innerHTML.match(/data-kind="([^"]+)"/)[1],first);
+  assert.match(elem('plot').innerHTML,/^<svg/);
+  if(sport==='general')assert.doesNotMatch(elem('library').innerHTML,/basketball|soccer|football|tennis/);
+}
+elem('all').onclick();
+assert.equal(elem('sportPicker').hidden,true);
+clickGoal('compare');
+assert.equal(elem('sportPicker').hidden,true);
+elem('source').onchange({target:{value:'Tennis'}});
+assert.equal(elem('sportChoice').value,'auto');
+assert.equal(elem('autoSport').textContent,'Auto · Tennis');
+console.log('Location sport suggestions passed');
+const targetRows=[{target_x:320,target_y:190,outcome:'hit_green',reaction_ms:410,points:2}];
+assert.equal(suggest(targetRows).lists.location[0],'reach');
+assert.equal(suggest(targetRows,'','general').lists.location[0],'reach');
+assert.equal(suggest(targetRows,'','Soccer').lists.location[0],'soccer');

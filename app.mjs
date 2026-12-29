@@ -2,8 +2,8 @@ import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,e
 import {sample,parse} from './data.mjs?v=6';
 import {setupCode} from './code.mjs';
 const $=id=>document.getElementById(id);
-import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=6';
-import {icon} from './icons.mjs?v=6';
+import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=7';
+import {icon} from './icons.mjs?v=7';
 palettes.Play=['#7751dc','#069fca','#e7517e','#12ad88','#ef981b','#4352ae'];
 const sets=new Map(),names=['Basketball','Tennis','Football','Soccer','Training','Performance','Movement'];
 for(const name of names){
@@ -71,9 +71,16 @@ function choose(kind){
 function load(name){
   rows=sets.get(name);rules=[];showAll=false;source=name;
   plan=suggest(rows,name.startsWith('local:')?'':name);
+  $('sportChoice').value='auto';
+  $('autoSport').textContent=['Basketball','Tennis','Football','Soccer'].includes(plan.sport)?'Auto · '+plan.sport:'Auto';
   setGoal(plan.goal);
 }
+$('sportChoice').onchange=()=>{
+  plan=suggest(rows,source.startsWith('local:')?'':source,$('sportChoice').value);
+  choose(plan.lists.location[0]);
+};
 function library(){
+  $('sportPicker').hidden=showAll||active!=='location';
   const choice=id=>'<button data-kind="'+id+'" aria-pressed="'+(config.kind===id)+'">'+icon(id)+'<span>'+kinds[id]+'</span></button>';
   $('auto').setAttribute('aria-pressed',String(!showAll));
   $('all').setAttribute('aria-pressed',String(showAll));

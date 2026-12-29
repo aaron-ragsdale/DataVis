@@ -116,3 +116,6 @@ footer{padding:16px 0 28px;font-size:12px}
 #shots small{display:block;margin-bottom:8px;color:var(--sub)}#shots button{font-size:12px;padding:7px}
 .mini svg{width:100%;height:auto}.data{margin-top:15px}
 @media(max-width:730px){.pick{padding:4px 0;font-size:clamp(9px,2.3vw,13px)}.tiles{gap:3px}.rule{flex-wrap:wrap}.rule select,.rule input{min-width:75px}.bar button{font-size:12px}}
+
+#sportPicker{grid-column:1/-1;margin:8px 0 0;min-width:0}
+#sportPicker[hidden]{display:none}

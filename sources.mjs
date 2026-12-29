@@ -3,7 +3,7 @@ export const goals={
   results:['Results','How did we do?','cards'],
   compare:['Compare','Players & teams','groupBar'],
   progress:['Progress','Over time','multiLine'],
-  location:['Location','Where on the court?','basketball'],
+  location:['Location','Where did it happen?','pin'],
   consistency:['Consistency','How steady?','box']
 };
 export function tableOnly(name){
@@ -21,7 +21,7 @@ export function outcomeTable(data){
   if(!data.some(r=>code(r[result])!==null))return data;
   return data.map(r=>({...r,'Success %':code(r[result])}));
 }
-export function suggest(rows,sample=''){
+export function suggest(rows,sample='',sportOverride='auto'){
   const sub=rows.slice(0,500),cols=Object.keys(rows[0]);
   const has=(re,keys=cols)=>keys.find(c=>re.test(c.replace(/[ _-]/g,'')));
   const numbers=[],flags=[],labels=[];
@@ -38,18 +38,19 @@ export function suggest(rows,sample=''){
   const group=has(/^(player|playerid|participant|participantid|athlete|athleteid|team|name|category|condition|drill|activity|stroke|playtype|type|label)$/i)||labels.find(c=>c!==time)||time||cols[0];
   const metrics=numbers.filter(c=>![x,y,time,group].includes(c)&&!/^(id|index|playerid|sessionid)$/i.test(c));
   const measure=has(/^success%$/i,metrics)||has(/^(score|points|speed|velocity|yards|distance|height|duration|accuracy|accuracy%|latency|angle|balance|power|jumpheight|reactiontimems|reps)/i,metrics)||metrics[0]||numbers.find(c=>c!==time)||numbers[0];
-  const sport=sample||(has(/tennis|stroke|serve|rally/i)?'Tennis':has(/basket|shot|points|hoop|made/i)?'Basketball':has(/yards|football|playtype/i)?'Football':has(/soccer|pitch|goal/i)?'Soccer':'');
+  const reach=['target_x','target_y','outcome','reaction_ms'].every(f=>cols.includes(f));
+  const detected=reach?'':sample||(has(/tennis|stroke|serve|rally/i)?'Tennis':has(/basket|shot|points|hoop|made/i)?'Basketball':has(/yards|football|playtype/i)?'Football':has(/soccer|pitch|goal/i)?'Soccer':'');
+  const sport=sportOverride==='auto'?detected:sportOverride;
   const map={Tennis:['tennisHeat','tennis','serve'],Basketball:['basketball','basketHeat',...(infer(sub).made?['zones']:[])],Football:['football','fieldHeat'],Soccer:['soccer','pitchHeat']}[sport]||[];
   const mappings={...infer(sub),category:group,value:measure||group,metric:measure?'mean':'count'};
   if(x&&y)Object.assign(mappings,{x,y});
   else if(numbers.length>=2)Object.assign(mappings,{x:numbers[0],y:numbers[1]});
   for(const part of ['start','end'])mappings[part]=has(new RegExp('^'+part+'(date|time)?$','i'));
-  const reach=['target_x','target_y','outcome','reaction_ms'].every(f=>cols.includes(f));
   const lists={
     results:[...(measure?['cards']:[]),'number','profile','bar','donut','pie',...(labels.length?['cloud']:[])],
     compare:['bar','horizontal',...(metrics.length>=2?['groupBar','groupHorizontal','combo']:[]),...(metrics.length>=3?['radar']:[]),...(measure?['box']:[]),'donut','treemap'],
     progress:[...(time&&measure&&time!==measure?['line','area']:[]),...(metrics.length>=2?['multiLine','groupBar','combo']:[]),...(mappings.start&&mappings.end?['gantt']:[]),...(measure?['waterfall']:[])],
-    location:[...(reach?['reach']:[]),...map,'heat','scatter',...(metrics.length?['bubble']:[])],
+    location:[...map,...(reach?['reach']:[]),'heat','scatter',...(metrics.length?['bubble']:[])],
     consistency:['box','histogram','cards','number',...(numbers.length>=2?['scatter','trend','correlation']:[])]
   };
   if(!measure)lists.consistency=[];

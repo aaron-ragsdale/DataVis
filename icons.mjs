@@ -35,6 +35,10 @@ export function icon(k){
     case 'pictogram':s=many(3,i=>dot(11+i*17,10,6,colors[i])+box(4+i*17,18,14,21,colors[i],6));break;
     case 'pyramid':s='<path d="M28 3L52 42H4Z" fill="'+violet+'"/><path d="M28 3L44 29H12Z" fill="'+mint+'"/><path d="M28 3L36 16H20Z" fill="'+yellow+'"/>';break;
     case 'waterfall':case 'diverging':s=many(4,i=>box(4+i*13,k==='waterfall'?28-i*8:i%2?23:6,10,15,i%2?pink:violet));break;
+    case 'pin':
+      s='<ellipse cx="28" cy="41" rx="15" ry="3" fill="#bce9ff"/>'+
+        '<path d="M28 40C24 35 12 24 12 17a16 16 0 1 1 32 0c0 7-12 18-16 23Z" fill="'+pink+'" stroke="'+ink+'" stroke-width="2"/>'+
+        dot(28,17,7,ink)+dot(28,17,5,'white');break;
     case 'basketball':s=dot(28,23,20,'#ffac48')+stroke('M8 23H48M28 3V43M15 8Q31 23 15 38M41 8Q25 23 41 38',ink,2);break;
     case 'football':case 'soccer':case 'tennis':case 'serve':case 'yards':s=box(2,6,52,34,mint)+stroke('M28 7V39M3 13H53M3 33H53M14 13V33M42 13V33','white',2)+dot(38,15,5,yellow);break;
     default:s=court;
