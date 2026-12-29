@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=10"></head>
+<title>DataVis · OpenSportSense</title><link rel="stylesheet" href="style.css?v=11"></head>
 <body>
 <header><div class="top">
 <div class="brand"><svg width="46" height="42" viewBox="0 0 46 42" aria-hidden="true"><rect x="1" y="15" width="12" height="25" rx="6" fill="#19bdce"/><rect x="17" y="2" width="12" height="38" rx="6" fill="#7950df"/><rect x="33" y="9" width="12" height="31" rx="6" fill="#fc7398"/><path d="M9 27Q23 42 37 27" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/></svg><h1>Data<span>Vis</span></h1></div>
@@ -11,7 +11,8 @@
 <div class="chooser"><h2>What do you want to find out?</h2><span>Try a sports sample or open a CSV, TSV or JSON table.</span></div>
 <div class="tiles" id="tiles" role="group" aria-label="Questions"></div>
 <p id="error" role="alert" hidden></p>
-<div class="layout">
+<div class="layout" id="workspace">
+<aside id="movieMenu"><h2>Animations</h2><nav id="templates"></nav></aside>
 <aside class="tools"><h2>Pick a chart</h2><div class="tabs"><button id="auto">Suggested</button><button id="all">All charts</button></div>
 <label id="sportPicker" hidden>Sport for suggestions
 <select id="sportChoice">
@@ -26,7 +27,7 @@
 <section id="player" hidden aria-label="Animate chart">
 <div class="storyOptions">
 <label>Play by<select id="orderBy"></select></label>
-<label>Track<select id="watch"></select></label>
+<label id="watchLabel">Track<select id="watch"></select></label>
 <label>Show<select id="scope"><option value="step">One step at a time</option><option value="total">All steps so far</option></select></label>
 </div>
 <div id="orderHint"></div>
@@ -58,6 +59,19 @@ strong { color: #08796b; }</textarea></label>
 <iframe id="output" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Custom visualization" hidden></iframe>
 </details>
 </section>
+<aside id="movieSettings"><h2>Animation settings</h2>
+<label>Title<input id="movieTitle" maxlength="34" placeholder="Automatic title"></label>
+<div id="raceSettings"><label>Group by<select id="racer"></select></label>
+<label id="aggregateLabel">Calculation<select id="aggregate"><option value="mean">Average</option><option value="sum">Sum</option></select></label>
+<label id="rankLabel">Rank<select id="rank"><option value="high">Highest first</option><option value="low">Lowest first</option></select></label></div>
+<div id="mapSettings">
+<label>Surface<select id="surface"><option>Grid</option><option>Basketball</option><option>Tennis</option><option>Football</option><option>Soccer</option><option>Screen</option></select></label>
+<label>Across · X<select id="mx"></select></label><label>Down · Y<select id="my"></select></label>
+<label>Coordinates<select id="coords"><option value="normalized">0 to 1</option><option value="percent">0 to 100</option><option value="native">Court or screen units</option></select></label>
+<label id="verdictLabel">Outcome<select id="verdict"></select></label>
+<div id="cameraSettings"><label>Rotate<input id="yaw" type="range" min="-180" max="180" value="32"></label>
+<label>Tilt<input id="tilt" type="range" min="15" max="42" value="37"></label></div></div>
+<button id="record">Save video</button><p id="recordStatus" role="status"></p></aside>
 <aside class="settings"><h2>Labels &amp; settings</h2><div id="settings"></div>
 </aside></div>
 <section id="saved" hidden><div class="bar"><h2 id="savedCount"></h2><button id="present">▶ Present story</button><button id="report" class="accent">Download all · HTML</button></div><p>Export before refreshing. Open the report to print or save as PDF.</p><div id="shots"></div></section>
@@ -67,4 +81,4 @@ strong { color: #08796b; }</textarea></label>
 <div class="transport"><button id="prevSlide">Previous</button><span id="slideNumber"></span><button id="nextSlide">Next</button><button id="endStory">Close</button></div>
 </dialog>
 <footer>Files stay in this tab until refresh. Tables up to 10 MiB and 100,000 rows. Use tabular measurements for audio or video. Examples use invented data.</footer>
-</main><script type="module" src="app.mjs?v=10"></script></body></html>
+</main><script type="module" src="app.mjs?v=11"></script></body></html>

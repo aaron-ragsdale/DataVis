@@ -37,6 +37,7 @@ for(const category of ['Multiple variables','Numbers','More charts']){
 }
 console.log('Performance preset and control switching passed');
 import {suggest,outcomeTable,tableOnly,matches,bySession,report} from './sources.mjs';
+const selectTemplate=template=>elem('templates').onclick({target:{closest:()=>({dataset:{template}})}});
 const clickGoal=goal=>elem('tiles').onclick({target:{closest:()=>({dataset:{goal}})}});
 elem('source').onchange({target:{value:'Basketball'}});
 for(const goal of ['compare','progress','story','location','results']){
@@ -110,6 +111,7 @@ for(const kind of ['box','histogram','scatter','trend','correlation']){
   assert.ok(elem('library').innerHTML.includes('data-kind="'+kind+'"'));
 }
 clickGoal('story');
+selectTemplate('classic');
 assert.equal(elem('player').hidden,false);
 elem('playRows').onclick();
 assert.match(elem('rowCount').textContent,/^1 of /);
@@ -153,6 +155,7 @@ assert.equal(timeline([{date:'2026-01-05'},{date:'2026-01-02'}],'date')[0].name,
 assert.ok(!trace([0,null,25],'%').svg.includes('NaN'));
 elem('source').onchange({target:{value:'Basketball'}});
 clickGoal('story');
+selectTemplate('classic');
 assert.equal(elem('moment').textContent,'Session 1');
 assert.equal(elem('rowCount').textContent,'1 of 6');
 elem('next').onclick();
@@ -164,9 +167,56 @@ elem('previous').onclick();
 assert.equal(elem('moment').textContent,'Session 1');
 elem('source').onchange({target:{value:'Football'}});
 clickGoal('story');
+selectTemplate('classic');
 assert.match(elem('orderHint').textContent,/File order only/);
 assert.equal(elem('moment').textContent,'Row 1');
 elem('source').onchange({target:{value:'Movement'}});
 clickGoal('story');
+selectTemplate('classic');
 assert.match(elem('plot').innerHTML,/jump_height_cm summary/);
 console.log('Session order, cumulative views, rate changes, date parsing, missing values and file fallback passed');
+
+import {buildMovie} from './motion.mjs';
+elem('source').onchange({target:{value:'Playmakers'}});
+assert.match(elem('plot').innerHTML,/Year 2018/);
+assert.match(elem('plot').innerHTML,/Total assists/);
+elem('next').onclick();
+assert.match(elem('plot').innerHTML,/Year 2019/);
+selectTemplate('lines');
+assert.match(elem('plot').innerHTML,/Line chart race/);
+elem('source').onchange({target:{value:'Basketball'}});
+clickGoal('story');
+elem('yaw').value=32;elem('tilt').value=37;
+for(const template of ['bars','lines','shots','heat']){
+  selectTemplate(template);
+  assert.doesNotMatch(elem('plot').innerHTML,/NaN|undefined|Infinity/);
+  assert.match(elem('plot').innerHTML,/Session 1/);
+  elem('next').onclick();
+  assert.match(elem('plot').innerHTML,/Session 2/);
+  elem('previous').onclick();
+}
+const geometry=elem('plot').innerHTML;
+elem('yaw').value=100;elem('yaw').oninput();
+assert.notEqual(geometry,elem('plot').innerHTML);
+selectTemplate('shots');
+assert.match(elem('plot').innerHTML,/ATTEMPTS/);
+let pending;
+globalThis.window={matchMedia:()=>({matches:false})};
+globalThis.requestAnimationFrame=fn=>{pending=fn;return 1};
+globalThis.cancelAnimationFrame=()=>pending=null;
+elem('pace').value=1500;
+elem('playRows').onclick();
+pending(performance.now()+500);
+assert.match(elem('plot').innerHTML,/Latest event/);
+elem('playRows').onclick();
+assert.equal(pending,null);
+const groups=timeline([{year:2020,player:'<A>',v:3},{year:2020,player:'B',v:4},{year:2021,player:'<A>',v:9},{year:2021,player:'B',v:2}],'year');
+for(const kind of ['bars','lines']){
+ const draw=buildMovie(groups,{kind,group:'player',measure:{label:'Value',read:r=>r.v}});
+ assert.match(draw(.5),/Transition between measurements/);
+ assert.match(draw(.5),/&lt;A&gt;/);
+ assert.doesNotMatch(draw(.5),/NaN|undefined|Infinity/);
+ assert.notEqual(draw(0),draw(.5));
+ assert.notEqual(draw(1),draw(.5));
+}
+console.log('Animation templates, year playback, interpolation, replay, escaping and rotation passed');

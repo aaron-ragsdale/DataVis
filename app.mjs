@@ -1,5 +1,6 @@
-import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=1';
-import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=10';
+import {templates,buildMovie} from './motion.mjs?v=11';
+import {axes,timeline,measures,series,describe,trace} from './timeline.mjs?v=11';
+import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,escapeXML as E} from './charts.mjs?v=11';
 import {sample,parse} from './data.mjs?v=6';
 import {setupCode} from './code.mjs';
 const $=id=>document.getElementById(id);
@@ -14,6 +15,13 @@ for(const name of names){
   })):sample(name);
   sets.set(name,outcomeTable(data));$('source').add(new Option(name+' · Sample',name));
 }
+// Invented per-season totals with several changes of leader.
+const players=['River','Avery','Sam','Frankie','Devon','Billie','Ellis','Quinn'];
+sets.set('Playmakers',Array.from({length:72},(_,i)=>{
+  const year=Math.floor(i/8),id=i%8;
+  return {player:players[id],year:2018+year,assists:Math.round(460+160*Math.sin(.82*year+id*2.4)+65*Math.cos(.47*year+id))};
+}));
+$('source').add(new Option('Playmakers · Sample','Playmakers'));
 let active='location',plan,showAll=false,busy=false,source='',rules=[],saved=[],rows,filtered,config,svg='',pinned=false;
 function tiles(){
   $('tiles').innerHTML=Object.entries(goals).map(([id,[title,desc,img]],i)=>{
@@ -37,6 +45,7 @@ function setGoal(id){
   if(id==='compare'&&plan.measure)config.agg='mean';
   if(id==='progress')config.category=plan.time||plan.group;
   if(id==='story'&&plan.lists.story.includes('reach'))config.reachMetric='targets';
+  selectMode(id==='story'?(plan.lists.location.includes('reach')?'shots':'bars'):'',true);
   tiles();
   choose(id==='story'&&!plan.x&&plan.measure?'cards':plan.lists[id][0]);
 }
@@ -76,7 +85,7 @@ function load(name){
   plan=suggest(rows,name.startsWith('local:')?'':name);
   $('sportChoice').value='auto';
   $('autoSport').textContent=['Basketball','Tennis','Football','Soccer'].includes(plan.sport)?'Auto · '+plan.sport:'Auto';
-  setGoal(plan.goal);
+  setGoal(name==='Playmakers'?'story':plan.goal);
 }
 $('sportChoice').onchange=()=>{
   plan=suggest(rows,source.startsWith('local:')?'':source,$('sportChoice').value);
@@ -322,7 +331,7 @@ function draw(){
     setupSteps();
   }
   frameKey=key;
-  paintFrame();
+  prepareMovie();paintFrame();
   $('output').hidden=true;$('output').removeAttribute('srcdoc');
 }
 let graph,storyColors,timer=null,frameKey=null,steps=[],choices=[],values=[],measure,summary='';
@@ -361,10 +370,173 @@ function recalculate(){
   $('future').innerHTML=$('history').innerHTML=graph.svg;
   $('trace').hidden=!graph.svg;
 }
+let mode='',movie=null,animation=null,position=0;
+function selectMode(next,reset=false){
+  pauseRows();
+  mode=next;
+  $('workspace').dataset.motion=mode;
+  $('workspace').dataset.story=String(active==='story');
+  if(active!=='story')return;
+  if(!mode){
+    $('watchLabel').hidden=false;
+    $('orderHint').textContent=$('orderBy').value?'Grouped by '+$('orderBy').value+' · Equal time per step':'File order only · One row per step · No time scale';
+    $('inspect').textContent=hint;
+  }
+  if(reset){
+    const cols=Object.keys(rows[0]);
+    const group=cols.find(c=>/^(player|athlete|team|participant|name|hand)$/i.test(c))||(!plan.numbers.includes(plan.group)&&plan.group!==plan.time?plan.group:'');
+    options('racer',[['','Everyone'],...cols.map(c=>[c,c])],group);
+    const result=cols.find(c=>/^(result|made|outcome|success|hit|shotmadeflag)$/i.test(c))||'';
+    options('verdict',[['','Unclassified'],...cols.map(c=>[c,c])],result);
+    const pairs=plan.numbers.map(c=>[c,c]);
+    options('mx',pairs,plan.x||plan.numbers[0]||'');
+    options('my',pairs,plan.y||plan.numbers[1]||'');
+    const screen=plan.lists.location.includes('reach');
+    $('surface').value=screen?'Screen':['Tennis','Basketball','Soccer','Football'].includes(plan.sport)?plan.sport:'Grid';
+    $('coords').value=screen?'native':config.units;
+    $('movieTitle').value='';
+    $('aggregate').value=source==='Playmakers'?'sum':'mean';$('rank').value='high';
+  }
+  const missing=plan.numbers.length<2;
+  $('templates').innerHTML=Object.entries({...templates,classic:'Chart playback'}).map(([id,name])=>{
+    const disabled=missing&&['shots','heat'].includes(id);
+    const art={bars:'horizontal',lines:'multiLine',shots:'basketball',heat:'heat',classic:'story'}[id];
+    return '<button data-template="'+id+'" aria-pressed="'+((mode||'classic')===id)+'" '+(disabled?'disabled title="Needs two numeric coordinates"':'')+'>'+icon(art)+'<span>'+name+'</span></button>';
+  }).join('');
+}
+$('templates').onclick=e=>{
+  const item=e.target.closest('button');if(!item||item.disabled)return;
+  selectMode(item.dataset.template==='classic'?'':item.dataset.template);
+  library();settings();draw();
+};
+function prepareMovie(){
+  movie=null;
+  if(!mode)return;
+  const spatial=['heat','shots'].includes(mode);
+  $('badge').textContent=templates[mode];
+  $('mapSettings').hidden=!spatial;
+  $('verdictLabel').hidden=mode!=='shots';
+  $('cameraSettings').hidden=mode!=='heat';
+  $('raceSettings').hidden=spatial;
+  $('rankLabel').hidden=mode!=='bars';
+  $('aggregate').disabled=!!(measure.count||measure.unit);
+  $('aggregateLabel').hidden=$('aggregate').disabled;
+  $('watchLabel').hidden=spatial;
+  $('orderHint').textContent=($('orderBy').value?'Equal steps by '+$('orderBy').value:'File order · No time scale')+
+    ({bars:' · Bars move between measured ranks.',lines:' · Lines follow each group over time.',heat:' · Taller columns mean more events.',shots:' · Gold marks the latest attempt.'})[mode];
+  const x=$('mx').value,y=$('my').value;
+  try{
+    if(spatial&&(!x||!y||x===y))throw Error('Choose two different numeric coordinates.');
+    movie=buildMovie(steps,{kind:mode,total:$('scope').value==='total',measure,group:$('racer').value,
+      sum:!$('aggregate').disabled&&$('aggregate').value==='sum',low:$('rank').value==='low',
+      order:$('orderBy').value?'By '+$('orderBy').value+' · Equal steps':'',
+      x,y,result:$('verdict').value,sport:$('surface').value,units:$('coords').value});
+  }catch(e){$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
+  $('recordStatus').textContent='';
+  $('playRows').disabled=!movie||steps.length<2;
+  $('record').disabled=$('playRows').disabled;
+}
+function movieOptions(){
+  return {yaw:+$('yaw').value,tilt:+$('tilt').value,title:$('movieTitle').value.trim(),caption:config.note,filter:filterText()};
+}
+function movieFrame(p){
+  position=p;
+  const i=Math.max(0,Math.floor(p));
+  $('position').value=i+1;
+  $('rowCount').textContent=steps.length?(i+1)+' of '+steps.length:'0 of 0';
+  $('position').setAttribute('aria-valuetext',steps[i]?.name||'');
+  $('previous').disabled=i<=0;
+  $('next').disabled=i>=steps.length-1;
+  svg=movie?movie(p,movieOptions()):'';
+  if(svg)$('plot').innerHTML=svg;
+  $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
+  $('inspect').textContent=mode==='heat'?'Hover over a column for its count.':steps.length===1?'One step available. Choose another time field or File order.':'';
+}
+for(const id of ['mx','my','verdict','surface','coords','aggregate','rank','racer']){
+  $(id).onchange=()=>{pauseRows();prepareMovie();paintFrame()};
+}
+for(const id of ['yaw','tilt','movieTitle'])$(id).oninput=()=>{pauseRows();movieFrame(position)};
+function playMovie(){
+  if(animation!==null){pauseRows();return}
+  if(!movie||steps.length<2)return;
+  const intro=mode==='shots'&&steps[0].rows.length>1?-1:0;
+  const start=position===0||position>=steps.length-1?intro:position;
+  const time=performance.now(),duration=+$('pace').value;
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('playRows').textContent='Ⅱ Pause';
+  let last=-100;
+  function animate(now){
+    const p=Math.min(steps.length-1,start+Math.max(0,now-time)/duration);
+    if(now-last>=32||p===steps.length-1){
+      const base=Math.floor(p),u=Math.min(1,(p-base)/.78);
+      movieFrame(reduce?Math.max(0,base):Math.min(steps.length-1,base+u));
+      last=now;
+    }
+    if(p>=steps.length-1)return pauseRows();
+    animation=requestAnimationFrame(animate);
+  }
+  animation=requestAnimationFrame(animate);
+}
+$('pace').onchange=()=>{if(animation!==null){pauseRows();playMovie()}};
+let recording=false,stopRecording=false;
+$('record').onclick=async()=>{
+  if(recording){stopRecording=true;return}
+  if(!mode||!movie)return;
+  pauseRows();
+  const status=$('recordStatus'),button=$('record');
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
+    status.textContent='Video recording is unavailable here. Save a scene as PNG or SVG.';return;
+  }
+  const render=movie,opts=movieOptions(),last=steps.length-1,pace=+$('pace').value;
+  const intro=mode==='shots'&&steps[0].rows.length>1?1:0;
+  const canvas=document.createElement('canvas');canvas.width=1260;canvas.height=900;
+  const ctx=canvas.getContext('2d'),chunks=[];
+  let stream,rec;
+  const controls=[...document.querySelectorAll('button:not(#record),input,select,textarea')].filter(el=>!el.disabled);
+  try{
+    recording=true;stopRecording=false;
+    controls.forEach(el=>el.disabled=true);button.textContent='Cancel recording';
+    status.textContent='Preparing video… Keep this tab open.';
+    const image=new Image();
+    const drawVideo=async p=>{
+      const url=URL.createObjectURL(new Blob([render(p,opts).replace('<svg ','<svg width="1260" height="900" ')],{type:'image/svg+xml'}));
+      try{image.src=url;await image.decode();ctx.drawImage(image,0,0,1260,900)}
+      finally{URL.revokeObjectURL(url)}
+    };
+    await drawVideo(-intro);
+    stream=canvas.captureStream(30);
+    const mimeType=['video/webm;codecs=vp8','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    rec=new MediaRecorder(stream,mimeType?{mimeType}:{});
+    const done=new Promise(resolve=>{rec.onstop=resolve});
+    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    rec.start(1000);
+    const start=performance.now();
+    while(!stopRecording){
+      const elapsed=performance.now()-start;
+      const p=Math.max(-intro,Math.min(last,(elapsed-500)/pace-intro)),base=Math.floor(p);
+      await drawVideo(base+Math.min(1,(p-base)/.78));
+      status.textContent='Recording '+Math.round(100*(p+intro)/(last+intro))+'% · Keep this tab open';
+      if(elapsed>(last+intro)*pace+1300)break;
+      await new Promise(resolve=>setTimeout(resolve,28));
+    }
+    rec.stop();await done;
+    if(stopRecording){status.textContent='Recording canceled.';return}
+    if(!chunks.length)throw Error('Empty recording');
+    download('DataVis-'+mode+(rec.mimeType.includes('mp4')?'.mp4':'.webm'),new Blob(chunks,{type:rec.mimeType}));
+    status.textContent='Video ready.';
+  }catch{status.textContent='Could not record video in this browser. Try PNG or SVG.'}
+  finally{
+    if(rec?.state==='recording')rec.stop();
+    stream?.getTracks().forEach(track=>track.stop());
+    recording=false;controls.forEach(el=>el.disabled=false);button.textContent='Save video';
+  }
+};
 function pauseRows(){
+  if(animation!==null){cancelAnimationFrame(animation);animation=null}
   clearTimeout(timer);timer=null;$('playRows').textContent='▶ Play';
 }
 function paintFrame(){
+  if(mode)return movieFrame(Math.max(0,+$('position').value-1));
   let frame=filtered;
   summary='';
   if(active==='story'){
@@ -400,14 +572,15 @@ function paintFrame(){
   $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
 }
 $('orderBy').onchange=()=>{
-  pauseRows();$('scope').value=defaultScope($('orderBy').value);setupSteps();paintFrame();
+  pauseRows();$('scope').value=defaultScope($('orderBy').value);setupSteps();prepareMovie();paintFrame();
 };
-$('watch').onchange=$('scope').onchange=()=>{pauseRows();recalculate();paintFrame()};
+$('watch').onchange=$('scope').onchange=()=>{pauseRows();recalculate();prepareMovie();paintFrame()};
 $('position').oninput=()=>{pauseRows();paintFrame()};
 $('previous').onclick=()=>{pauseRows();$('position').value=Math.max(1,+$('position').value-1);paintFrame()};
 $('next').onclick=()=>{pauseRows();$('position').value=Math.min(steps.length,+$('position').value+1);paintFrame()};
-$('sceneCaption').oninput=()=>{pauseRows();config.note=$('sceneCaption').value;paintFrame()};
+$('sceneCaption').oninput=()=>{pauseRows();config.note=$('sceneCaption').value;mode?movieFrame(position):paintFrame()};
 $('playRows').onclick=()=>{
+  if(mode)return playMovie();
   if(timer!==null)return pauseRows();
   const slider=$('position'),total=steps.length;
   if(total<2)return;
@@ -442,7 +615,7 @@ $('file').onchange=async e=>{
   }catch(e){error(e.message)}finally{$('file').value='';busy=false;$('upload').disabled=false;$('source').disabled=false}
 };
 function snapshot(){
-  return {svg,title:titleFor(config),source:(source.startsWith('local:')?source.slice(6):source+' sample')+(filterText()?' · '+filterText():'')};
+  return {svg,title:mode?movieOptions().title||templates[mode]:titleFor(config),source:(source.startsWith('local:')?source.slice(6):source+' sample')+(filterText()?' · '+filterText():'')};
 }
 function exportChart(item,format){
   const name=item.title.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,70)||'chart';
@@ -489,4 +662,6 @@ $('nextSlide').onclick=()=>showScene(scene+1);
 $('endStory').onclick=()=>$('presentation').close();
 $('report').onclick=()=>download('My-charts.html',new Blob([report(saved)],{type:'text/html'}));
 setupCode(()=>filtered,download,error);
-load('Basketball');
+const demo=new URLSearchParams(globalThis.location?.search).get('demo');
+$('source').value=demo==='playmakers'?'Playmakers':'Basketball';
+load($('source').value);

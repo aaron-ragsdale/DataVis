@@ -169,3 +169,29 @@ footer{padding:16px 0 28px;font-size:12px}
  #plot .newMark{animation:spotlight .3s ease-out;transform-box:fill-box;transform-origin:center}
  @keyframes spotlight{from{opacity:.4;transform:scale(1.6)}to{opacity:1;transform:scale(1)}}
 }
+
+#movieMenu,#movieSettings{display:none}
+#workspace[data-story=true] #movieMenu{display:block}
+#workspace[data-story=true][data-motion=""] #movieMenu{grid-column:1/-1}
+#workspace[data-motion]:not([data-motion=""]) #movieSettings{display:block}
+#templates{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#templates button{flex:1 1 148px;display:flex;gap:10px;align-items:center;text-align:left;padding:10px;background:#f8f6ff;border:2px solid transparent}
+#templates svg{width:46px;flex:none}
+#templates button[aria-pressed=true]{background:#eee9ff;border-color:#7751dc}
+#templates button:disabled{opacity:.55}
+#workspace[data-motion]:not([data-motion=""]) :is(.tools,.settings,#reachTabs,.storyStats,#trace){display:none}
+#workspace[data-motion]:not([data-motion=""]) .stage{display:flex;flex-direction:column}
+#workspace[data-motion]:not([data-motion=""]) #player{display:contents}
+#workspace[data-motion]:not([data-motion=""]) #plot{order:2}
+#workspace[data-motion]:not([data-motion=""]) :is(#position,.ends,.transport,#player>label,#inspect,#custom){order:3}
+#workspace[data-motion]:not([data-motion=""]) #position{flex:none;margin-top:5px}
+#workspace[data-motion]:not([data-motion=""]) #plot svg{min-width:0}
+#workspace[data-motion]:not([data-motion=""]) .storyOptions{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+#workspace[data-motion]:not([data-motion=""]) .storyOptions label{grid-column:auto}
+#record{background:#6542ce;color:white;width:100%}
+#recordStatus{font-size:13px;margin-top:6px}
+@media(max-width:1010px){#movieSettings{grid-column:1/-1}}
+@media(max-width:730px){#templates{flex-wrap:nowrap;overflow:auto}#templates button{flex:0 0 110px;flex-direction:column;text-align:center;font-size:12px;gap:3px;padding:6px}#templates svg{width:34px}}
+#player [hidden],#movieSettings [hidden]{display:none!important}
+#workspace[data-story=true] .bar>div{flex-wrap:wrap}
+#workspace[data-story=true] #inspect:empty{display:none}

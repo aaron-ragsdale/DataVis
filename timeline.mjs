@@ -7,6 +7,7 @@ function parseStep(v){
   const s=String(v??'').trim();
   if(number(s))return ['number',+s];
   if(/^\d{4}-\d\d-\d\d(?:[T ].*)?$/.test(s)&&Number.isFinite(Date.parse(s)))return ['date',Date.parse(s)];
+  if(/^\d{4}[-/]\d{2,4}$/.test(s))return ['season',+s.slice(0,4)];
   const clock=s.match(/^(?:(\d+):)?(\d{1,2}):(\d\d(?:\.\d+)?)$/);
   if(clock)return ['clock',+(clock[1]||0)*3600+60*clock[2]+Number(clock[3])];
   const m=s.match(/^(session|round|week|day|rep|trial|attempt|game|period|set)\s*#?\s*(\d+)$/i);
@@ -14,7 +15,7 @@ function parseStep(v){
 }
 export function axes(rows){
   if(!rows.length)return [];
-  const order=['session','sessionid','round','week','date','day','timestamp','datetime','elapsedms','elapsed','time','timems','seconds','minute','start','frame','event','trial','trialid','attempt','rep','repetition','index','sample'];
+  const order=['year','season','session','sessionid','round','week','date','day','timestamp','datetime','elapsedms','elapsed','time','timems','seconds','minute','start','frame','event','trial','trialid','attempt','rep','repetition','index','sample'];
   return Object.keys(rows[0]).filter(k=>order.includes(clean(k))).sort((a,b)=>order.indexOf(clean(a))-order.indexOf(clean(b))).filter(k=>{
     const first=parseStep(rows[0][k]);
     return first&&rows.every(r=>parseStep(r[k])?.[0]===first[0])&&rows.some(r=>parseStep(r[k])[1]!==first[1]);

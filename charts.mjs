@@ -46,7 +46,7 @@ export function infer(rows){
     group:find(/^(result|outcome|group|team|class|label|type)$/i)||'',value:find(/^(value|speed|points|score|yards|gain|count|weight|size)$/i)||nums.find(c=>c!==x&&c!==y)||y||x,
     made:find(/^(made|shotmadeflag|result|outcome|success)$/i)};
 }
-function surface(sport,w,h){
+export function surface(sport,w,h){
   const line=(a,b,c,d)=>`<path d="M${a*w} ${b*h}L${c*w} ${d*h}"/>`;
   const box=(x,y,b,d)=>`<rect x="${x*w}" y="${y*h}" width="${b*w}" height="${d*h}"/>`;
   const circle=(x,y,r)=>`<circle cx="${x*w}" cy="${y*h}" r="${r*w}"/>`;

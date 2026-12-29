@@ -65,3 +65,13 @@ Median and mean use positive times from hit_green events. Hit rate uses hit_gree
 Use Target chart for individual hits and misses. Green circles beat the median of the filtered timed hits, indigo circles are at or above it and red crosses mark misses. Tap a marker for details. In rounds of up to 100 events, small leader lines separate crowded markers and times appear where space permits.
 
 Faster or slower? compares each zone’s median to the median across all visible timed hits. The 100 ms color boundary is a visual aid. Check the counts before comparing zones. The basketball shot chart also uses green circles for makes and red crosses for misses when a shot result column is mapped.
+
+### Animation studio
+
+[Try the fictional Playmakers race](https://aaron-ragsdale.github.io/DataVis/?demo=playmakers). Press Play to follow eight players through nine seasons. For shot replay or 3D, select Basketball, then Animations.
+
+- Bar chart race ranks up to eight groups. Line chart race follows the first eight groups in chronological encounter order. Choose the time field, grouping and measurement. For numeric columns, select sum or average. Ranking can put smaller values first for timed drills.
+- Shot replay reveals recorded locations in order within each step. The gold ring marks the latest event. Unknown outcomes stay separate. For large datasets the last 1,200 markers are visible and totals use the entire selected window.
+- 3D heat map uses a projected 8 × 8 grid. Rotate or tilt the camera. Column height shows event counts with a common scale across steps. The surface is a reference for the coordinate system. No physical depth is inferred.
+- Changes between measurements are visual interpolations. File order has no elapsed time scale. Choose Chart playback for the original chart library and metric timeline.
+- Save video records one silent pass in real time from the beginning using the current speed, filters and view. Keep the tab visible. Browser recording support determines WebM or MP4 availability. SVG and PNG export the current frame.
