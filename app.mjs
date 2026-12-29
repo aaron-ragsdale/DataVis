@@ -2,8 +2,8 @@ import {metrics,reachMeasures,renderSVG,spatial,sportOf,kinds,catalog,palettes,e
 import {sample,parse} from './data.mjs?v=6';
 import {setupCode} from './code.mjs';
 const $=id=>document.getElementById(id);
-import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=7';
-import {icon} from './icons.mjs?v=7';
+import {goals,tableOnly,suggest,outcomeTable,matches,bySession,report} from './sources.mjs?v=8';
+import {icon} from './icons.mjs?v=8';
 palettes.Play=['#7751dc','#069fca','#e7517e','#12ad88','#ef981b','#4352ae'];
 const sets=new Map(),names=['Basketball','Tennis','Football','Soccer','Training','Performance','Movement'];
 for(const name of names){
@@ -26,6 +26,7 @@ $('tiles').onclick=e=>{
   if(id&&plan.lists[id].length){showAll=false;setGoal(id)}
 };
 function setGoal(id){
+  frameKey=null;
   active=id;
   const palette=config?.palette||'Play';
   config={...plan.mappings,palette,agg:'count',bins:16,flip:false,units:'normalized',title:'',note:'',xlabel:'',ylabel:''};
@@ -34,7 +35,7 @@ function setGoal(id){
   if(plan.x&&plan.y&&rows.some(r=>+r[plan.x]>1||+r[plan.y]>1))config.units='percent';
   if(id==='compare'&&plan.measure)config.agg='mean';
   if(id==='progress')config.category=plan.time||plan.group;
-  if(id==='consistency'&&plan.group===plan.measure)plan.lists.consistency=['histogram','cards','number','box'];
+  if(id==='story'&&plan.lists.story.includes('reach'))config.reachMetric='targets';
   tiles();choose(plan.lists[id][0]);
 }
 function error(s=''){$('error').hidden=!s;$('error').textContent=s}
@@ -52,7 +53,7 @@ function choose(kind){
   if(['line','area'].includes(kind)&&active==='progress'){
     config.x=plan.time||plan.numbers[0];config.y=plan.measure;config.average=true;
   }else config.average=false;
-  if(active==='location'&&plan.x&&plan.y){config.x=plan.x;config.y=plan.y}
+  if(['location','story'].includes(active)&&plan.x&&plan.y){config.x=plan.x;config.y=plan.y}
   if(kind==='bar')config.agg=active==='compare'&&plan.measure?'mean':'count';
   if(kind==='horizontal'&&active==='compare'&&plan.measure)config.agg='mean';
   if(Object.hasOwn(catalog['Multiple variables'],kind)){
@@ -84,7 +85,7 @@ function library(){
   const choice=id=>'<button data-kind="'+id+'" aria-pressed="'+(config.kind===id)+'">'+icon(id)+'<span>'+kinds[id]+'</span></button>';
   $('auto').setAttribute('aria-pressed',String(!showAll));
   $('all').setAttribute('aria-pressed',String(showAll));
-  $('why').textContent=showAll?'Browse all '+Object.keys(kinds).length+' views.':({results:'See totals and averages.',compare:'Choose a group and a measurement.',progress:'Track changes across sessions.',location:'Check the X and Y units.',consistency:'Look at how much values vary.'})[active];
+  $('why').textContent=showAll?'Browse all '+Object.keys(kinds).length+' views.':({results:'See totals, averages and consistency.',compare:'Choose a group and a measurement.',progress:'Track changes across sessions.',location:'Check the X and Y units.',story:'Play rows in file order. Pause, add a caption and save a scene to My charts.'})[active];
   $('library').innerHTML=showAll?Object.entries(catalog).map(([sport,types])=>'<details '+(sport===sportOf(config.kind)?'open':'')+'><summary>'+sport+'</summary><div class="choices">'+Object.keys(types).map(choice).join('')+'</div></details>').join(''):'<div class="choices">'+plan.lists[active].map(choice).join('')+'</div>';
   $('badge').textContent=kinds[config.kind];
 }
@@ -118,7 +119,7 @@ function settings(){
   }
   const title=field('Chart title',document.createElement('input'));title.id='chartName';
   title.placeholder=titleFor(config);title.value=config.title;title.maxLength=62;title.oninput=()=>{config.title=title.value;draw()};
-  caption('note','Caption',88);
+  if(active!=='story')caption('note','Caption',88);
   if(['bar','histogram','yards'].includes(k)){
     const b=document.createElement('input');b.type='checkbox';b.checked=config.showValues??true;config.showValues=b.checked;
     field('Show numbers',b);b.onchange=()=>{config.showValues=b.checked;draw()};
@@ -279,12 +280,12 @@ function titleFor(c){
   if(c.kind==='box')return c.value+' by '+c.category;
   return kinds[c.kind];
 }
-function renderView(){
-  const c={...config,title:titleFor(config),filterNote:filterText()};
-  let data=filtered;
+function renderView(frame){
+  const c={...config,title:titleFor(config),filterNote:[active==='story'?$('rowCount').textContent:'',filterText()].filter(Boolean).join(' · ')};
+  let data=frame;
   if(c.average&&['line','area'].includes(c.kind)){
     if(c.x===c.y)throw Error('Choose different time and measurement columns.');
-    const agg=bySession(filtered,c.x,c.y);data=agg.data;c.tickLabels=agg.labels;c.originalCount=filtered.length;
+    const agg=bySession(frame,c.x,c.y);data=agg.data;c.tickLabels=agg.labels;c.originalCount=frame.length;
   }
   return renderSVG(data,c);
 }
@@ -297,11 +298,50 @@ function draw(){
   $('caption').textContent='Data preview · first '+Math.min(filtered.length,25)+' matching rows';
   const cols=Object.keys(rows[0]);
   $('table').innerHTML='<table><thead><tr>'+cols.map(c=>'<th>'+E(c)+'</th>').join('')+'</tr></thead><tbody>'+filtered.slice(0,25).map(r=>'<tr>'+cols.map(c=>'<td>'+E(r[c])+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
-  try{svg=renderView();$('plot').innerHTML=svg}
-  catch(e){$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
-  $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
+  pauseRows();
+  const story=active==='story',slider=$('position');
+  $('player').hidden=!story;
+  $('keep').textContent=story?'＋ Save scene':'＋ Add to my charts';
+  $('sceneCaption').value=config.note;
+  slider.max=Math.max(1,filtered.length);
+  const key=JSON.stringify([source,config.kind,rules,filtered.length]);
+  if(!story||frameKey!==key)slider.value=slider.max;
+  frameKey=key;
+  slider.disabled=$('playRows').disabled=filtered.length<2;
+  paintFrame();
   $('output').hidden=true;$('output').removeAttribute('srcdoc');
 }
+let timer=null,frameKey=null;
+function pauseRows(){
+  clearTimeout(timer);timer=null;$('playRows').textContent='▶ Play';
+}
+function paintFrame(){
+  const count=active==='story'?Math.min(+$('position').value,filtered.length):filtered.length;
+  $('rowCount').textContent=count+' of '+filtered.length+' rows';
+  pinned=false;svg='';
+  try{svg=renderView(count===filtered.length?filtered:filtered.slice(0,count));$('plot').innerHTML=svg}
+  catch(e){$('plot').innerHTML='<p class="empty">'+E(e.message)+'</p>'}
+  $('keep').disabled=$('svg').disabled=$('png').disabled=!svg;
+}
+$('position').oninput=()=>{pauseRows();$('inspect').textContent=hint;paintFrame()};
+$('sceneCaption').oninput=()=>{pauseRows();config.note=$('sceneCaption').value;paintFrame()};
+$('playRows').onclick=()=>{
+  if(timer!==null)return pauseRows();
+  const slider=$('position'),total=filtered.length;
+  if(total<2)return;
+  if(+slider.value>=total)slider.value=1;
+  $('playRows').textContent='Ⅱ Pause';
+  $('inspect').textContent=hint;
+  function tick(){
+    paintFrame();
+    if(+slider.value>=total)return pauseRows();
+    timer=setTimeout(()=>{
+      slider.value=Math.min(total,+slider.value+Math.ceil(total/120));
+      tick();
+    },+$('pace').value);
+  }
+  tick();
+};
 for(const event of ['pointerover','focusin','click'])$('plot').addEventListener(event,e=>{
   const mark=e.target.closest('[data-tip]');
   if(event==='click')pinned=mark&&pinned!==mark?mark:false;
@@ -346,7 +386,7 @@ function shelf(){
   $('shots').innerHTML=saved.map((item,i)=>'<article><div class="mini" inert>'+item.svg+'</div><strong>'+E(item.title)+'</strong><small>'+E(item.source)+'</small><div>'+['PNG','SVG','Remove'].map(action=>'<button data-action="'+action+'" data-index="'+i+'">'+action+'</button>').join(' ')+'</div></article>').join('');
 }
 $('keep').onclick=()=>{
-  saved.push(snapshot());shelf();$('inspect').textContent='Added to My charts below. Change a filter or chart and add another.';
+  pauseRows();saved.push(snapshot());shelf();$('inspect').textContent='Added to My charts below. Change a filter or chart and add another.';
 };
 $('shots').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -354,6 +394,18 @@ $('shots').onclick=e=>{
   if(action==='Remove'){saved.splice(+index,1);shelf()}
   else exportChart(saved[index],action.toLowerCase());
 };
+let scene=0;
+function showScene(i){
+  scene=i;
+  $('slide').innerHTML=saved[i].svg;
+  $('slideNumber').textContent=(i+1)+' / '+saved.length;
+  $('prevSlide').disabled=i===0;
+  $('nextSlide').disabled=i===saved.length-1;
+}
+$('present').onclick=()=>{pauseRows();showScene(0);$('presentation').showModal()};
+$('prevSlide').onclick=()=>showScene(scene-1);
+$('nextSlide').onclick=()=>showScene(scene+1);
+$('endStory').onclick=()=>$('presentation').close();
 $('report').onclick=()=>download('My-charts.html',new Blob([report(saved)],{type:'text/html'}));
 setupCode(()=>filtered,download,error);
 load('Basketball');

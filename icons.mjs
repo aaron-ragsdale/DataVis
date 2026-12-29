@@ -35,6 +35,10 @@ export function icon(k){
     case 'pictogram':s=many(3,i=>dot(11+i*17,10,6,colors[i])+box(4+i*17,18,14,21,colors[i],6));break;
     case 'pyramid':s='<path d="M28 3L52 42H4Z" fill="'+violet+'"/><path d="M28 3L44 29H12Z" fill="'+mint+'"/><path d="M28 3L36 16H20Z" fill="'+yellow+'"/>';break;
     case 'waterfall':case 'diverging':s=many(4,i=>box(4+i*13,k==='waterfall'?28-i*8:i%2?23:6,10,15,i%2?pink:violet));break;
+    case 'story':
+      s=box(3,5,50,36,ink,8)+box(7,9,42,28,violet,5)+
+        many(4,i=>box(10+i*10,6,6,3,yellow,1)+box(10+i*10,37,6,3,yellow,1))+
+        '<path d="M22 14L38 23L22 32Z" fill="white" stroke="white" stroke-linejoin="round" stroke-width="2"/>';break;
     case 'pin':
       s='<ellipse cx="28" cy="41" rx="15" ry="3" fill="#bce9ff"/>'+
         '<path d="M28 40C24 35 12 24 12 17a16 16 0 1 1 32 0c0 7-12 18-16 23Z" fill="'+pink+'" stroke="'+ink+'" stroke-width="2"/>'+

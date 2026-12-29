@@ -1,10 +1,10 @@
 import {infer,escapeXML} from './charts.mjs';
 export const goals={
-  results:['Results','How did we do?','cards'],
+  results:['Results','Scores & consistency','cards'],
   compare:['Compare','Players & teams','groupBar'],
   progress:['Progress','Over time','multiLine'],
   location:['Location','Where did it happen?','pin'],
-  consistency:['Consistency','How steady?','box']
+  story:['Animations &amp; Storytelling','Play your data','story']
 };
 export function tableOnly(name){
   if(!/\.(csv|tsv|json)$/i.test(name))throw Error('Open a CSV, TSV or JSON table. For video or audio, use a table of measurements.');
@@ -51,9 +51,9 @@ export function suggest(rows,sample='',sportOverride='auto'){
     compare:['bar','horizontal',...(metrics.length>=2?['groupBar','groupHorizontal','combo']:[]),...(metrics.length>=3?['radar']:[]),...(measure?['box']:[]),'donut','treemap'],
     progress:[...(time&&measure&&time!==measure?['line','area']:[]),...(metrics.length>=2?['multiLine','groupBar','combo']:[]),...(mappings.start&&mappings.end?['gantt']:[]),...(measure?['waterfall']:[])],
     location:[...map,...(reach?['reach']:[]),'heat','scatter',...(metrics.length?['bubble']:[])],
-    consistency:['box','histogram','cards','number',...(numbers.length>=2?['scatter','trend','correlation']:[])]
+    story:[...(reach?['reach']:[]),...(x&&y?[...map,'scatter','heat']:[]),'bar','number',...(measure?['cards','histogram']:[]),'donut']
   };
-  if(!measure)lists.consistency=[];
+  if(measure)lists.results.push('histogram','box',...(numbers.length>=2?['scatter','trend','correlation']:[]));
   if(numbers.length<2)lists.location=[];
   const goal=x&&y?'location':time&&measure&&time!==measure?'progress':measure&&group!==measure&&labels.length?'compare':'results';
   return {lists,goal,group,measure,time,x,y,numbers,flags,metrics,mappings,sport};

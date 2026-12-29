@@ -48,7 +48,8 @@ Run `node test.mjs` and `node test-app.mjs` for the renderer, statistics and sim
 
 ### Start with a question
 
-- Results shows summaries and counts. Compare groups by player, team or activity. Progress plots a measurement over time or by session. Location uses positions on a field or court. Consistency shows spread and variation.
+- Results shows summaries, counts and consistency charts including histograms and box plots. Compare groups by player, team or activity. Progress plots a measurement over time or by session. Location maps positions with or without a sport overlay.
+- Animations & Storytelling reveals filtered rows in file order. Press Play or drag the slider to an exact row. Playback groups longer tables into up to 120 advances. It does not reproduce elapsed game time. Add a scene caption, save the scene and repeat. Choose Present story in My charts to step through saved charts in order. PNG, SVG and the HTML report preserve still frames. Save before refreshing.
 - Choose a sports or movement sample, or import CSV, TSV or flat JSON. For recordings, use a table of extracted measurements. The app suggests charts from the first 500 rows. Review field names, coordinate mappings and units. All charts keeps all 46 views available.
 - For a recognized result column, the derived Success % field encodes known made/missed, won/lost, hit/miss, success/failure or binary results as 100 or 0. Unknown results are missing and excluded from the mean. Use mean to compare percentages. The source file stays unchanged.
 - Average by X computes a mean per session from visible rows. Numeric keys and ISO dates are sorted. Other session labels follow first appearance. Filter to a player for individual progress.

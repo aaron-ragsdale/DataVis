@@ -39,7 +39,7 @@ console.log('Performance preset and control switching passed');
 import {suggest,outcomeTable,tableOnly,matches,bySession,report} from './sources.mjs';
 const clickGoal=goal=>elem('tiles').onclick({target:{closest:()=>({dataset:{goal}})}});
 elem('source').onchange({target:{value:'Basketball'}});
-for(const goal of ['compare','progress','consistency','location','results']){
+for(const goal of ['compare','progress','story','location','results']){
   clickGoal(goal);
   assert.ok(elem('plot').innerHTML.startsWith('<svg'),goal+' '+elem('plot').innerHTML.slice(0,100));
   elem('all').onclick();
@@ -104,3 +104,35 @@ const targetRows=[{target_x:320,target_y:190,outcome:'hit_green',reaction_ms:410
 assert.equal(suggest(targetRows).lists.location[0],'reach');
 assert.equal(suggest(targetRows,'','general').lists.location[0],'reach');
 assert.equal(suggest(targetRows,'','Soccer').lists.location[0],'soccer');
+
+clickGoal('results');
+for(const kind of ['box','histogram','scatter','trend','correlation']){
+  assert.ok(elem('library').innerHTML.includes('data-kind="'+kind+'"'));
+}
+clickGoal('story');
+assert.equal(elem('player').hidden,false);
+elem('playRows').onclick();
+assert.match(elem('rowCount').textContent,/^1 of /);
+elem('playRows').onclick();
+elem('position').value=3;
+elem('position').oninput();
+elem('sceneCaption').value='First <three>';
+elem('sceneCaption').oninput();
+assert.match(elem('plot').innerHTML,/First &lt;three&gt;/);
+assert.match(elem('plot').innerHTML,/3 of \d+ rows/);
+elem('keep').onclick();
+elem('position').value=5;
+elem('position').oninput();
+elem('sceneCaption').value='Five shots';
+elem('sceneCaption').oninput();
+elem('keep').onclick();
+elem('presentation').showModal=()=>{};
+elem('present').onclick();
+while(!elem('nextSlide').disabled)elem('nextSlide').onclick();
+assert.match(elem('slide').innerHTML,/Five shots/);
+elem('prevSlide').onclick();
+assert.match(elem('slide').innerHTML,/First &lt;three&gt;/);
+assert.match(elem('slide').innerHTML,/3 of \d+ rows/);
+clickGoal('results');
+assert.equal(elem('player').hidden,true);
+console.log('Consistency charts, playback, captions and saved story navigation passed');
